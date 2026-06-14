@@ -9,7 +9,13 @@ export class AccountRepository {
       with: {
         type: true,
         bankAccount: true,
-        creditCard: true,
+        creditCard: {
+          with: {
+            billingCycles: {
+              orderBy: (cycles, { desc }) => [desc(cycles.cycleStartDate)],
+            },
+          },
+        },
       },
     });
   }
@@ -20,7 +26,13 @@ export class AccountRepository {
       with: {
         type: true,
         bankAccount: true,
-        creditCard: true,
+        creditCard: {
+          with: {
+            billingCycles: {
+              orderBy: (cycles, { desc }) => [desc(cycles.cycleStartDate)],
+            },
+          },
+        },
       },
     });
   }

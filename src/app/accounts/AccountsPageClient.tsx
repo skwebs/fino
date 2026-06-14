@@ -1,6 +1,6 @@
 "use client";
 
-import { formatCurrency } from "@/lib/utils";
+import { formatCurrency, formatDate } from "@/lib/utils";
 import {
   Building2,
   CreditCard,
@@ -77,13 +77,9 @@ export default function AccountsPageClient({
               <EmptyState message="No bank accounts added yet." />
             ) : (
               bankAccounts.map((a) => (
-                <AccountCard
+                <BankAccountCard
                   key={a.id}
-                  id={a.id}
-                  name={a.name}
-                  subtext={a.bankAccount?.bankName}
-                  type="Bank"
-                  details={`Acc: ${a.bankAccount?.accountNumber}`}
+                  account={a}
                   onDelete={() => handleDelete(a.id)}
                   loading={loading === a.id}
                   openMenuId={openMenuId}
@@ -105,13 +101,9 @@ export default function AccountsPageClient({
               <EmptyState message="No credit cards added yet." />
             ) : (
               creditCards.map((a) => (
-                <AccountCard
+                <CreditCardAccountCard
                   key={a.id}
-                  id={a.id}
-                  name={a.name}
-                  subtext={a.creditCard?.bankName}
-                  type="Credit Card"
-                  details={`Limit: ${formatCurrency(a.creditCard?.creditLimit || "0")}`}
+                  account={a}
                   onDelete={() => handleDelete(a.id)}
                   loading={loading === a.id}
                   openMenuId={openMenuId}
@@ -139,6 +131,7 @@ export default function AccountsPageClient({
                   name={a.name}
                   subtext={a.type?.name}
                   type={a.type?.name || "Other"}
+                  details={formatCurrency((a as any).currentBalance ?? 0)}
                   onDelete={() => handleDelete(a.id)}
                   loading={loading === a.id}
                   openMenuId={openMenuId}
@@ -319,6 +312,258 @@ function AccountCard({
               >
                 <Trash2 size={14} className="text-rose-400" />
                 Delete Account
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function BankAccountCard({
+  account,
+  onDelete,
+  loading,
+  openMenuId,
+  setOpenMenuId,
+}: {
+  account: AccountWithDetails & { currentBalance?: number };
+  onDelete: () => void;
+  loading: boolean;
+  openMenuId: string | null;
+  setOpenMenuId: (id: string | null) => void;
+}) {
+  const isMenuOpen = openMenuId === account.id;
+  const currentBalance = account.currentBalance ?? 0;
+  const mab = parseFloat(account.bankAccount?.minAverageBalance || "0");
+  const usableBalance = currentBalance - mab;
+  const maskAccountNumber = (num: string) => num.length > 4 ? `•••• ${num.slice(-4)}` : num;
+
+  return (
+    <div className="relative group">
+      <Link href={`/accounts/${account.id}`} className="block">
+        <Card className="border-slate-200 hover:border-slate-300 hover:bg-slate-50/50 transition-all cursor-pointer">
+          <CardContent className="p-5 flex flex-col justify-between min-h-36">
+            <div className="flex items-start justify-between min-w-0">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-full bg-blue-50 flex items-center justify-center text-blue-500 shrink-0">
+                  <Building2 size={20} />
+                </div>
+                <div className="min-w-0">
+                  <div className="font-semibold text-slate-900 truncate text-sm sm:text-base">
+                    {account.name}
+                  </div>
+                  <div className="text-xs text-slate-500 truncate mt-0.5">
+                    {account.bankAccount?.bankName} • {maskAccountNumber(account.bankAccount?.accountNumber || "")}
+                  </div>
+                </div>
+              </div>
+              <div className="w-8" />
+            </div>
+
+            <div className="grid grid-cols-3 gap-2 mt-4 pt-4 border-t border-slate-100 text-xs">
+              <div>
+                <p className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">Usable Bal</p>
+                <p className="font-semibold text-emerald-600 truncate">{formatCurrency(usableBalance)}</p>
+              </div>
+              <div>
+                <p className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">Current Bal</p>
+                <p className="font-medium text-slate-700 truncate">{formatCurrency(currentBalance)}</p>
+              </div>
+              <div>
+                <p className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">MAB Required</p>
+                <p className="font-medium text-slate-500 truncate">{formatCurrency(mab)}</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </Link>
+
+      <div className="absolute right-2 top-3.5 z-10 flex items-center">
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            e.preventDefault();
+            setOpenMenuId(isMenuOpen ? null : account.id);
+          }}
+          aria-label="Account options"
+          className="w-9 h-9 flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full transition-colors"
+        >
+          <MoreVertical size={18} />
+        </button>
+
+        {isMenuOpen && (
+          <>
+            <div
+              className="fixed inset-0 z-30 cursor-default"
+              onClick={(e) => {
+                e.stopPropagation();
+                e.preventDefault();
+                setOpenMenuId(null);
+              }}
+            />
+            <div
+              className="absolute right-2 top-9 w-42 bg-white border border-slate-200 rounded-lg shadow-lg py-1 z-40 animate-in fade-in slide-in-from-top-1 duration-100"
+              onClick={(e) => {
+                e.stopPropagation();
+                e.preventDefault();
+              }}
+            >
+              <Link href={`/accounts/${account.id}/edit`} className="w-full">
+                <button
+                  className="w-full text-left px-4 py-2.5 text-xs text-slate-700 hover:bg-slate-50 flex items-center gap-2 border-b border-slate-100"
+                  onClick={() => setOpenMenuId(null)}
+                >
+                  <Pencil size={12} className="text-slate-400" />
+                  Edit Account
+                </button>
+              </Link>
+              <button
+                onClick={() => {
+                  setOpenMenuId(null);
+                  onDelete();
+                }}
+                disabled={loading}
+                className="w-full text-left px-4 py-2.5 text-xs text-rose-600 hover:bg-rose-50/50 flex items-center gap-2 disabled:opacity-50"
+              >
+                <Trash2 size={12} className="text-rose-400" />
+                Delete Account
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function CreditCardAccountCard({
+  account,
+  onDelete,
+  loading,
+  openMenuId,
+  setOpenMenuId,
+}: {
+  account: AccountWithDetails & { stats?: any };
+  onDelete: () => void;
+  loading: boolean;
+  openMenuId: string | null;
+  setOpenMenuId: (id: string | null) => void;
+}) {
+  const isMenuOpen = openMenuId === account.id;
+  const stats = account.stats || {
+    outstandingAmount: 0,
+    utilization: 0,
+    dueDate: new Date(),
+    creditLimit: parseFloat(account.creditCard?.creditLimit || "0"),
+  };
+
+  return (
+    <div className="relative group">
+      <Link href={`/accounts/${account.id}`} className="block">
+        <Card className="border-slate-200 hover:border-slate-300 hover:bg-slate-50/50 transition-all cursor-pointer">
+          <CardContent className="p-5 flex flex-col justify-between min-h-36">
+            <div className="flex items-start justify-between min-w-0">
+              <div className="flex items-center gap-3 min-w-0 flex-1">
+                <div className="w-10 h-10 rounded-full bg-rose-50 flex items-center justify-center text-rose-500 shrink-0">
+                  <CreditCard size={20} />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="font-semibold text-slate-900 truncate text-sm sm:text-base">
+                    {account.name}
+                  </div>
+                  <div className="text-xs text-slate-500 truncate mt-0.5">
+                    {account.creditCard?.bankName} • **** {account.creditCard?.lastFourDigits}
+                  </div>
+                </div>
+              </div>
+              <div className="w-8" />
+            </div>
+
+            {/* Utilization Bar */}
+            <div className="mt-3">
+              <div className="flex justify-between items-center text-[10px] text-slate-400 font-medium mb-1">
+                <span>Utilization</span>
+                <span className={stats.utilization > 80 ? "text-rose-600 font-bold" : stats.utilization > 50 ? "text-amber-600 font-bold" : "text-emerald-600 font-bold"}>
+                  {stats.utilization.toFixed(1)}%
+                </span>
+              </div>
+              <div className="w-full bg-slate-100 rounded-full h-1 overflow-hidden">
+                <div 
+                  className={`h-1 rounded-full transition-all ${
+                    stats.utilization > 80 ? "bg-rose-500" :
+                    stats.utilization > 50 ? "bg-amber-500" :
+                    "bg-emerald-500"
+                  }`}
+                  style={{ width: `${Math.min(100, stats.utilization)}%` }}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 mt-4 pt-4 border-t border-slate-100 text-xs">
+              <div>
+                <p className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">Outstanding</p>
+                <p className="font-semibold text-rose-600 truncate">{formatCurrency(stats.outstandingAmount)}</p>
+              </div>
+              <div className="text-right">
+                <p className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">Due Date</p>
+                <p className="font-medium text-slate-700 truncate">{formatDate(new Date(stats.dueDate))}</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </Link>
+
+      <div className="absolute right-2 top-3.5 z-10 flex items-center">
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            e.preventDefault();
+            setOpenMenuId(isMenuOpen ? null : account.id);
+          }}
+          aria-label="Account options"
+          className="w-9 h-9 flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full transition-colors"
+        >
+          <MoreVertical size={18} />
+        </button>
+
+        {isMenuOpen && (
+          <>
+            <div
+              className="fixed inset-0 z-30 cursor-default"
+              onClick={(e) => {
+                e.stopPropagation();
+                e.preventDefault();
+                setOpenMenuId(null);
+              }}
+            />
+            <div
+              className="absolute right-2 top-9 w-42 bg-white border border-slate-200 rounded-lg shadow-lg py-1 z-40 animate-in fade-in slide-in-from-top-1 duration-100"
+              onClick={(e) => {
+                e.stopPropagation();
+                e.preventDefault();
+              }}
+            >
+              <Link href={`/accounts/${account.id}/edit`} className="w-full">
+                <button
+                  className="w-full text-left px-4 py-2.5 text-xs text-slate-700 hover:bg-slate-50 flex items-center gap-2 border-b border-slate-100"
+                  onClick={() => setOpenMenuId(null)}
+                >
+                  <Pencil size={12} className="text-slate-400" />
+                  Edit Card
+                </button>
+              </Link>
+              <button
+                onClick={() => {
+                  setOpenMenuId(null);
+                  onDelete();
+                }}
+                disabled={loading}
+                className="w-full text-left px-4 py-2.5 text-xs text-rose-600 hover:bg-rose-50/50 flex items-center gap-2 disabled:opacity-50"
+              >
+                <Trash2 size={12} className="text-rose-400" />
+                Delete Card
               </button>
             </div>
           </>

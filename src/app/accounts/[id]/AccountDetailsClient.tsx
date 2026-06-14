@@ -24,10 +24,12 @@ import { AccountWithDetails, TransactionWithDetails } from "@/types";
 interface CardStats {
   currentCycle: { start: Date; end: Date };
   currentCycleSpending: number;
-  previousCycleSpending: number;
-  paidAmountAgainstPrevBill: number;
   outstandingAmount: number;
-  upcomingBillAmount: number;
+  utilization: number;
+  lastStatementDate: Date;
+  nextStatementDate: Date;
+  dueDate: Date;
+  creditLimit: number;
 }
 
 const USER_ID = "default-user-id";
@@ -67,10 +69,9 @@ export default function AccountDetailsClient({
       ? "Credit Card"
       : account.type?.name || "Other";
 
-  // Mock balance for Bank Account as done in dashboard
-  const currentBalanceMock = 50000;
+  const currentBalance = (account as any).currentBalance ?? 0;
   const mab = parseFloat(account.bankAccount?.minAverageBalance || "0");
-  const usableBalance = currentBalanceMock - mab;
+  const usableBalance = currentBalance - mab;
 
   return (
     <div className="space-y-8 max-w-5xl mx-auto pb-24 px-4 sm:px-6">
@@ -164,11 +165,11 @@ export default function AccountDetailsClient({
                   Current Balance
                 </p>
                 <h3 className="text-2xl font-bold text-slate-900 mt-2">
-                  {formatCurrency(currentBalanceMock)}
+                  {formatCurrency(currentBalance)}
                 </h3>
               </div>
               <p className="text-xs text-slate-400 mt-4">
-                Total funds currently in account (mock)
+                Total funds currently in account
               </p>
             </div>
 
@@ -200,7 +201,7 @@ export default function AccountDetailsClient({
                 </h3>
               </div>
               <p className="text-xs text-slate-400 mt-4">
-                Due on the {account.creditCard.dueDay}th of each month
+                Due on {formatDate(new Date(cardStats.dueDate))}
               </p>
             </div>
 
@@ -221,20 +222,40 @@ export default function AccountDetailsClient({
 
             <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-6 flex flex-col justify-between">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                  Credit Limit
-                </p>
-                <h3 className="text-2xl font-bold text-slate-900 mt-2">
-                  {formatCurrency(
-                    parseFloat(account.creditCard.creditLimit || "0"),
-                  )}
-                </h3>
+                <div className="flex justify-between items-start">
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                      Credit Limit
+                    </p>
+                    <h3 className="text-2xl font-bold text-slate-900 mt-2">
+                      {formatCurrency(cardStats.creditLimit)}
+                    </h3>
+                  </div>
+                  <div className="text-right">
+                    <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium mt-1 ${
+                      cardStats.utilization > 80 ? "bg-rose-50 text-rose-700 ring-1 ring-inset ring-rose-600/10" :
+                      cardStats.utilization > 50 ? "bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-600/10" :
+                      "bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/10"
+                    }`}>
+                      {cardStats.utilization.toFixed(1)}% Utilized
+                    </span>
+                  </div>
+                </div>
+                <div className="w-full bg-slate-100 rounded-full h-1.5 mt-3 overflow-hidden">
+                  <div 
+                    className={`h-1.5 rounded-full transition-all duration-500 ${
+                      cardStats.utilization > 80 ? "bg-rose-500" :
+                      cardStats.utilization > 50 ? "bg-amber-500" :
+                      "bg-emerald-500"
+                    }`}
+                    style={{ width: `${Math.min(100, cardStats.utilization)}%` }}
+                  />
+                </div>
               </div>
               <p className="text-xs text-slate-400 mt-4">
                 Available credit:{" "}
                 {formatCurrency(
-                  parseFloat(account.creditCard.creditLimit || "0") -
-                    cardStats.outstandingAmount,
+                  Math.max(0, cardStats.creditLimit - cardStats.outstandingAmount),
                 )}
               </p>
             </div>
@@ -337,6 +358,22 @@ export default function AccountDetailsClient({
                   </div>
                   <div>
                     <span className="text-xs text-slate-400 block uppercase font-medium">
+                      IFSC Code
+                    </span>
+                    <span className="text-sm font-semibold text-slate-800">
+                      {account.bankAccount.ifsc || "—"}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-xs text-slate-400 block uppercase font-medium">
+                      Branch
+                    </span>
+                    <span className="text-sm font-semibold text-slate-800">
+                      {account.bankAccount.branch || "—"}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-xs text-slate-400 block uppercase font-medium">
                       Min Average Balance
                     </span>
                     <span className="text-sm font-semibold text-slate-800">
@@ -374,20 +411,40 @@ export default function AccountDetailsClient({
                   </div>
                   <div>
                     <span className="text-xs text-slate-400 block uppercase font-medium">
-                      Billing Cycle Day
+                      Billing Day
                     </span>
                     <span className="text-sm font-semibold text-slate-800">
-                      {account.creditCard.billingDay}th of month
+                      {account.creditCard.billingDay}th of each month
                     </span>
                   </div>
                   <div>
                     <span className="text-xs text-slate-400 block uppercase font-medium">
-                      Payment Due Day
+                      Grace Period
                     </span>
                     <span className="text-sm font-semibold text-slate-800">
-                      {account.creditCard.dueDay}th of month
+                      {account.creditCard.gracePeriodDays} days
                     </span>
                   </div>
+                  {cardStats && (
+                    <>
+                      <div>
+                        <span className="text-xs text-slate-400 block uppercase font-medium">
+                          Next Statement Date
+                        </span>
+                        <span className="text-sm font-semibold text-slate-800">
+                          {formatDate(new Date(cardStats.nextStatementDate))}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-xs text-slate-400 block uppercase font-medium">
+                          Payment Due Date
+                        </span>
+                        <span className="text-sm font-semibold text-rose-600">
+                          {formatDate(new Date(cardStats.dueDate))}
+                        </span>
+                      </div>
+                    </>
+                  )}
                 </>
               )}
 
@@ -397,6 +454,41 @@ export default function AccountDetailsClient({
               </div>
             </CardContent>
           </Card>
+
+          {account.creditCard && account.creditCard.billingCycles && account.creditCard.billingCycles.length > 0 && (
+            <Card className="border-slate-200 shadow-sm overflow-hidden">
+              <CardHeader className="bg-slate-50/50 border-b border-slate-100 py-4 px-6">
+                <CardTitle className="text-sm font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2">
+                  <Calendar size={16} />
+                  Historical Statements
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-0 divide-y divide-slate-100">
+                {account.creditCard.billingCycles.map((cycle) => (
+                  <div key={cycle.id} className="p-4 hover:bg-slate-50/50 transition-colors">
+                    <div className="flex justify-between items-start mb-1">
+                      <div className="text-xs font-semibold text-slate-700">
+                        Statement: {formatDate(new Date(cycle.statementDate))}
+                      </div>
+                      <span className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-[10px] font-medium ${
+                        cycle.status === 'paid' ? 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/10' :
+                        cycle.status === 'partially_paid' ? 'bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-600/10' :
+                        'bg-rose-50 text-rose-700 ring-1 ring-inset ring-rose-600/10'
+                      }`}>
+                        {cycle.status === 'paid' ? 'Paid' : cycle.status === 'partially_paid' ? 'Partial' : 'Unpaid'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between text-xs text-slate-500">
+                      <div>Due: {formatDate(new Date(cycle.dueDate))}</div>
+                      <div className="font-semibold text-slate-900">
+                        {formatCurrency(parseFloat(cycle.closingBalance))}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+          )}
         </div>
 
         {/* Right column: Recent Transactions */}

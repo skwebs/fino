@@ -9,6 +9,8 @@ export const bankAccountSchema = z.object({
   bankName: z.string().min(1, "Bank name is required"),
   accountNumber: z.string().min(1, "Account number is required"),
   minAverageBalance: z.string().optional().default("0"),
+  ifsc: z.string().optional().nullable(),
+  branch: z.string().optional().nullable(),
 });
 
 export const creditCardSchema = z.object({
@@ -17,7 +19,7 @@ export const creditCardSchema = z.object({
   lastFourDigits: z.string().length(4, "Must be exactly 4 digits"),
   creditLimit: z.string().min(1, "Credit limit is required"),
   billingDay: z.number().int().min(1).max(31),
-  dueDay: z.number().int().min(1).max(31),
+  gracePeriodDays: z.number().int().min(0, "Grace period must be non-negative").default(20),
 });
 
 export const personSchema = z.object({

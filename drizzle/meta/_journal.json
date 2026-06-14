@@ -8,6 +8,20 @@
       "when": 1781261727067,
       "tag": "0000_sad_swordsman",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1781430941786,
+      "tag": "0001_fluffy_squadron_sinister",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1781430970169,
+      "tag": "0002_absurd_rafael_vega",
+      "breakpoints": true
     }
   ]
 }

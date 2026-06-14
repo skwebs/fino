@@ -8,7 +8,8 @@ import {
   transactions, 
   accountTypes,
   attachments,
-  transactionTags
+  transactionTags,
+  cardBillingCycles
 } from "@/db/schema";
 
 export type Account = typeof accounts.$inferSelect;
@@ -22,10 +23,12 @@ export type AccountType = typeof accountTypes.$inferSelect;
 export type Attachment = typeof attachments.$inferSelect;
 export type TransactionTag = typeof transactionTags.$inferSelect;
 
+export type CardBillingCycle = typeof cardBillingCycles.$inferSelect;
+
 export type AccountWithDetails = Account & {
   type: AccountType;
   bankAccount?: BankAccount | null;
-  creditCard?: CreditCard | null;
+  creditCard?: (CreditCard & { billingCycles?: CardBillingCycle[] }) | null;
 };
 
 export type CategoryWithSubcategories = Category & {

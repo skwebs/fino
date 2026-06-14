@@ -37,6 +37,8 @@ export const bankAccounts = pgTable("bank_accounts", {
   bankName: text("bank_name").notNull(),
   accountNumber: text("account_number").notNull(),
   minAverageBalance: decimal("min_average_balance", { precision: 12, scale: 2 }).default("0").notNull(),
+  ifsc: text("ifsc"),
+  branch: text("branch"),
 });
 
 export const creditCards = pgTable("credit_cards", {
@@ -47,7 +49,7 @@ export const creditCards = pgTable("credit_cards", {
   lastFourDigits: text("last_four_digits").notNull(),
   creditLimit: decimal("credit_limit", { precision: 12, scale: 2 }).notNull(),
   billingDay: integer("billing_day").notNull(),
-  dueDay: integer("due_day").notNull(),
+  gracePeriodDays: integer("grace_period_days").default(20).notNull(),
 });
 
 export const persons = pgTable("persons", {
@@ -118,6 +120,22 @@ export const attachments = pgTable("attachments", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+export const cardBillingCycles = pgTable("card_billing_cycles", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  cardId: uuid("card_id").references(() => creditCards.id, { onDelete: 'cascade' }).notNull(),
+  cycleStartDate: timestamp("cycle_start_date").notNull(),
+  cycleEndDate: timestamp("cycle_end_date").notNull(),
+  statementDate: timestamp("statement_date").notNull(),
+  dueDate: timestamp("due_date").notNull(),
+  openingBalance: decimal("opening_balance", { precision: 12, scale: 2 }).default("0").notNull(),
+  closingBalance: decimal("closing_balance", { precision: 12, scale: 2 }).default("0").notNull(),
+  status: text("status").default("unpaid").notNull(), // 'unpaid', 'partially_paid', 'paid'
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+}, (table) => ({
+  cardIdIdx: index("card_billing_cycles_card_id_idx").on(table.cardId),
+}));
+
 // Relations
 
 export const accountTypesRelations = relations(accountTypes, ({ many }) => ({
@@ -148,10 +166,18 @@ export const bankAccountsRelations = relations(bankAccounts, ({ one }) => ({
   }),
 }));
 
-export const creditCardsRelations = relations(creditCards, ({ one }) => ({
+export const creditCardsRelations = relations(creditCards, ({ one, many }) => ({
   account: one(accounts, {
     fields: [creditCards.accountId],
     references: [accounts.id],
+  }),
+  billingCycles: many(cardBillingCycles),
+}));
+
+export const cardBillingCyclesRelations = relations(cardBillingCycles, ({ one }) => ({
+  card: one(creditCards, {
+    fields: [cardBillingCycles.cardId],
+    references: [creditCards.id],
   }),
 }));
 

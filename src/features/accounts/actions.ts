@@ -12,6 +12,8 @@ interface CreateAccountInput {
     bankName: string;
     accountNumber: string;
     minAverageBalance?: string;
+    ifsc?: string | null;
+    branch?: string | null;
   };
   cardDetails?: {
     cardName: string;
@@ -19,7 +21,7 @@ interface CreateAccountInput {
     lastFourDigits: string;
     creditLimit: string;
     billingDay: number;
-    dueDay: number;
+    gracePeriodDays?: number;
   };
 }
 
@@ -42,6 +44,7 @@ export async function createAccountAction(userId: string, data: CreateAccountInp
     if (cardDetails && Object.keys(cardDetails).length > 0) {
       await accountRepo.createCreditCard({
         ...cardDetails,
+        gracePeriodDays: cardDetails.gracePeriodDays ?? 20,
         accountId: account.id,
       });
     }
@@ -65,7 +68,10 @@ export async function updateAccountAction(id: string, userId: string, data: Crea
     }
 
     if (cardDetails && Object.keys(cardDetails).length > 0) {
-      await accountRepo.updateCreditCard(id, cardDetails);
+      await accountRepo.updateCreditCard(id, {
+        ...cardDetails,
+        gracePeriodDays: cardDetails.gracePeriodDays ?? 20,
+      });
     }
 
     revalidatePath("/accounts");

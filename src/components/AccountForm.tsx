@@ -53,6 +53,8 @@ export function AccountForm({
                 accountNumber: initialData.bankAccount.accountNumber,
                 minAverageBalance:
                   initialData.bankAccount.minAverageBalance || "0",
+                ifsc: initialData.bankAccount.ifsc || "",
+                branch: initialData.bankAccount.branch || "",
               }
             : undefined,
           cardDetails: initialData.creditCard
@@ -62,7 +64,7 @@ export function AccountForm({
                 lastFourDigits: initialData.creditCard.lastFourDigits,
                 creditLimit: initialData.creditCard.creditLimit,
                 billingDay: initialData.creditCard.billingDay,
-                dueDay: initialData.creditCard.dueDay,
+                gracePeriodDays: initialData.creditCard.gracePeriodDays,
               }
             : undefined,
         }
@@ -169,6 +171,22 @@ export function AccountForm({
                 />
               </div>
             </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <label className="text-sm">IFSC Code (Optional)</label>
+                <input
+                  {...register("bankDetails.ifsc")}
+                  className="w-full p-2 rounded-md border border-slate-200 bg-white"
+                />
+              </div>
+              <div className="space-y-2">
+                <label className="text-sm">Branch Name (Optional)</label>
+                <input
+                  {...register("bankDetails.branch")}
+                  className="w-full p-2 rounded-md border border-slate-200 bg-white"
+                />
+              </div>
+            </div>
             <div className="space-y-2">
               <label className="text-sm">Min. Average Balance (MAB)</label>
               <input
@@ -219,10 +237,10 @@ export function AccountForm({
                 />
               </div>
               <div className="space-y-2">
-                <label className="text-sm">Due Day</label>
+                <label className="text-sm">Grace Period (Days)</label>
                 <input
                   type="number"
-                  {...register("cardDetails.dueDay", { valueAsNumber: true })}
+                  {...register("cardDetails.gracePeriodDays", { valueAsNumber: true })}
                   className="w-full p-2 rounded-md border border-slate-200 bg-white"
                 />
               </div>

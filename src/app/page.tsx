@@ -4,7 +4,7 @@ import { TransactionService } from "@/services/transaction.service";
 import { PersonService } from "@/services/person.service";
 import { CreditCardService } from "@/services/credit-card.service";
 import { TransactionRepository } from "@/repositories/transaction.repository";
-import { formatCurrency, cn } from "@/lib/utils";
+import { formatCurrency, formatDate, cn } from "@/lib/utils";
 import { Wallet, ArrowUpCircle, ArrowDownCircle, Building2, CreditCard as CreditCardIcon, Plus, Users, ReceiptIndianRupee } from "lucide-react";
 import { TransactionList } from "@/components/TransactionList";
 import { Button } from "@/components/ui/button";
@@ -25,13 +25,20 @@ export default async function DashboardPage() {
   const cashFlow = await transactionService.getCashFlowReport(USER_ID, {});
   const recentTransactions = await transactionRepo.findFiltered(USER_ID, {});
   
-  const bankAccounts = accounts.filter(a => a.bankAccount);
+  const bankAccounts = await Promise.all(
+    accounts.filter(a => a.bankAccount).map(async (a) => {
+      const balance = await accountService.calculateAccountBalance(USER_ID, a.id);
+      return {
+        ...a,
+        currentBalance: balance,
+      };
+    })
+  );
   const creditCards = accounts.filter(a => a.creditCard);
   const persons = await personService.getPersonRepository().findAllByUserId(USER_ID);
 
   const totalUsableBalance = bankAccounts.reduce((sum, a) => {
-    const currentBalance = 50000; // Prototype placeholder
-    return sum + accountService.calculateUsableBalance(currentBalance, parseFloat(a.bankAccount?.minAverageBalance || "0"));
+    return sum + accountService.calculateUsableBalance(a.currentBalance, parseFloat(a.bankAccount?.minAverageBalance || "0"));
   }, 0);
 
   return (
@@ -142,7 +149,8 @@ export default async function DashboardPage() {
               ) : (
                 <div className="space-y-4">
                   {await Promise.all(creditCards.map(async (card) => {
-                    const stats = await creditCardService.calculateCardStats(USER_ID, card.creditCard);
+                    await creditCardService.syncBillingCycles(USER_ID, card.id);
+                    const stats = await creditCardService.calculateCardStats(USER_ID, card.creditCard!);
                     return (
                       <div key={card.id} className="p-4 rounded-lg bg-slate-50 border border-slate-100">
                         <div className="flex justify-between items-start mb-2">
@@ -161,8 +169,8 @@ export default async function DashboardPage() {
                             <div className="text-sm font-semibold">{formatCurrency(stats.currentCycleSpending)}</div>
                           </div>
                           <div>
-                            <div className="text-[10px] text-slate-400 uppercase font-medium">Due Day</div>
-                            <div className="text-sm font-semibold">{card.creditCard?.dueDay}th of month</div>
+                            <div className="text-[10px] text-slate-400 uppercase font-medium">Due Date</div>
+                            <div className="text-sm font-semibold">{formatDate(new Date(stats.dueDate))}</div>
                           </div>
                         </div>
                       </div>
