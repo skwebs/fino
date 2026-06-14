@@ -1,3 +1,5 @@
+# Status: Done
+## No need to take any action.
 # Goal
 Refactor Fino's accounts, credit cards, billing cycles, and transaction entry UX to align with real-world mechanisms and optimize for ease of use and mobile-first layouts.
 

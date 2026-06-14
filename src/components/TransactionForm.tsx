@@ -17,7 +17,16 @@ import {
   Tag as TagIcon, 
   ChevronDown, 
   Calendar,
-  X 
+  Clock,
+  X,
+  ReceiptIndianRupee,
+  Utensils, 
+  Car, 
+  Home, 
+  ShoppingBag, 
+  HeartPulse, 
+  BookOpen, 
+  Gift
 } from "lucide-react";
 
 import { Account, AccountWithDetails, Category, Person, Tag, TransactionWithDetails } from "@/types";
@@ -35,6 +44,19 @@ const transactionTypes = [
   { value: "credit_card_expense", label: "Card Expense" },
   { value: "credit_card_payment", label: "Card Payment" },
 ];
+
+// Map category keywords to premium icons
+const getCategoryIcon = (name: string) => {
+  const lower = name.toLowerCase();
+  if (lower.includes("food") || lower.includes("eat") || lower.includes("restaurant") || lower.includes("dining")) return <Utensils size={16} />;
+  if (lower.includes("travel") || lower.includes("cab") || lower.includes("transport") || lower.includes("fuel") || lower.includes("car")) return <Car size={16} />;
+  if (lower.includes("home") || lower.includes("rent") || lower.includes("house") || lower.includes("flat")) return <Home size={16} />;
+  if (lower.includes("shop") || lower.includes("clothing") || lower.includes("grocer") || lower.includes("supermarket")) return <ShoppingBag size={16} />;
+  if (lower.includes("medical") || lower.includes("health") || lower.includes("doctor") || lower.includes("hospital") || lower.includes("medicine")) return <HeartPulse size={16} />;
+  if (lower.includes("education") || lower.includes("book") || lower.includes("school") || lower.includes("course")) return <BookOpen size={16} />;
+  if (lower.includes("gift") || lower.includes("present") || lower.includes("donation")) return <Gift size={16} />;
+  return <FolderOpen size={16} />;
+};
 
 export function TransactionForm({
   accounts,
@@ -56,7 +78,7 @@ export function TransactionForm({
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
-  const [activeSelector, setActiveSelector] = useState<"sourceAccount" | "destinationAccount" | "category" | "person" | "tags" | null>(null);
+  const [activeSelector, setActiveSelector] = useState<"type" | "sourceAccount" | "destinationAccount" | "category" | "person" | "tags" | null>(null);
 
   // Pre-selection logic
   const preselectedAccount = accounts.find((a) => a.id === preselectedAccountId);
@@ -92,10 +114,11 @@ export function TransactionForm({
           date: new Date(),
           amount: "",
           sourceAccountId:
-            initialType === "credit_card_expense" || initialType === "expense"
+            initialType === "credit_card_expense" || initialType === "expense" || initialType === "lend"
               ? preselectedAccountId || ""
               : "",
-          destinationAccountId: initialType === "income" ? preselectedAccountId || "" : "",
+          destinationAccountId:
+            initialType === "income" || initialType === "borrow" ? preselectedAccountId || "" : "",
           tags: [],
         },
   });
@@ -106,6 +129,34 @@ export function TransactionForm({
   const categoryId = watch("categoryId");
   const personId = watch("personId");
   const selectedTagIds = watch("tags") || [];
+
+  // Helper functions for formatting local dates and times
+  const getLocalDateString = (date: Date) => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+  };
+
+  const getLocalTimeString = (date: Date) => {
+    const hours = String(date.getHours()).padStart(2, "0");
+    const minutes = String(date.getMinutes()).padStart(2, "0");
+    return `${hours}:${minutes}`;
+  };
+
+  const initDate = initialData?.date ? new Date(initialData.date) : new Date();
+  const [dateString, setDateString] = useState(getLocalDateString(initDate));
+  const [timeString, setTimeString] = useState(getLocalTimeString(initDate));
+
+  // Keep combined timestamp synced in form state
+  const updateDateTime = (dStr: string, tStr: string) => {
+    if (dStr && tStr) {
+      const [year, month, day] = dStr.split("-").map(Number);
+      const [hours, minutes] = tStr.split(":").map(Number);
+      const combined = new Date(year, month - 1, day, hours, minutes);
+      setValue("date", combined, { shouldDirty: true });
+    }
+  };
 
   // Reset fields on type change
   useEffect(() => {
@@ -147,13 +198,6 @@ export function TransactionForm({
     }
   }, [type, setValue, preselectedAccountId, isCreditCard, initialData]);
 
-  // Date picker handler
-  const [dateString, setDateString] = useState(
-    initialData?.date
-      ? new Date(initialData.date).toISOString().split("T")[0]
-      : new Date().toISOString().split("T")[0]
-  );
-
   const handleCancel = () => {
     if (isDirty) {
       if (!confirm("You have unsaved changes. Are you sure you want to discard them?")) {
@@ -175,6 +219,12 @@ export function TransactionForm({
   }, [isDirty]);
 
   const onSubmit = async (data: TransactionFormValues) => {
+    // Combine Date and Time components
+    const [year, month, day] = dateString.split("-").map(Number);
+    const [hours, minutes] = timeString.split(":").map(Number);
+    const combinedDate = new Date(year, month - 1, day, hours, minutes);
+    data.date = combinedDate;
+
     // Custom validation check based on type
     const customErrors: Record<string, string> = {};
     if (type === "expense" || type === "credit_card_expense" || type === "lend") {
@@ -255,7 +305,7 @@ export function TransactionForm({
   const categoryItems = categories.map((c) => ({
     id: c.id,
     name: c.name,
-    icon: <FolderOpen size={16} />,
+    icon: getCategoryIcon(c.name),
   }));
 
   const personItems = persons.map((p) => ({
@@ -274,6 +324,20 @@ export function TransactionForm({
   // Determine selector props
   const getSelectorProps = () => {
     switch (activeSelector) {
+      case "type":
+        return {
+          title: "Select Transaction Type",
+          items: transactionTypes.map((t) => ({
+            id: t.value,
+            name: t.label,
+            icon: <ReceiptIndianRupee size={16} />,
+          })),
+          selectedId: type,
+          onSelect: (id: string) => {
+            setValue("type", id as any);
+            setValidationErrors((prev) => ({ ...prev, type: "" }));
+          },
+        };
       case "sourceAccount": {
         let title = "Select Account";
         let filtered = accountItems;
@@ -284,7 +348,6 @@ export function TransactionForm({
           title = "Select Bank Account";
           filtered = accountItems.filter((a) => !!accounts.find((ac) => ac.id === a.id)?.bankAccount);
         } else {
-          // General Expense/Lend/Transfer spending: exclude credit cards
           filtered = accountItems.filter((a) => !accounts.find((ac) => ac.id === a.id)?.creditCard);
         }
         return {
@@ -306,7 +369,6 @@ export function TransactionForm({
         } else if (type === "transfer") {
           filtered = accountItems;
         } else {
-          // Income or Borrowing receipt: exclude credit cards
           filtered = accountItems.filter((a) => !accounts.find((ac) => ac.id === a.id)?.creditCard);
         }
         return {
@@ -361,89 +423,92 @@ export function TransactionForm({
     icon: React.ReactNode,
     error?: string
   ) => (
-    <div className="space-y-2">
-      <label className="text-sm font-semibold text-slate-700">{label}</label>
+    <div className="space-y-1">
+      <label className="text-xs font-semibold text-slate-500">{label}</label>
       <button
         type="button"
         onClick={onClick}
         className={cn(
-          "w-full px-4 py-3 rounded-xl border text-left flex items-center justify-between transition-all min-h-12 bg-slate-50/50 hover:bg-slate-50/80 active:bg-slate-100/50",
-          error ? "border-rose-300" : "border-slate-200",
-          displayVal ? "text-slate-900" : "text-slate-400"
+          "w-full px-3.5 py-2.5 rounded-xl border text-left flex items-center justify-between transition-all min-h-11 bg-slate-50/50 hover:bg-slate-50/80 active:bg-slate-100/50 text-sm",
+          error ? "border-rose-300 ring-1 ring-rose-300" : "border-slate-200",
+          displayVal ? "text-slate-900 font-semibold" : "text-slate-400"
         )}
       >
-        <div className="flex items-center gap-2.5 truncate">
+        <div className="flex items-center gap-2 truncate">
           <span className="text-slate-400 shrink-0">{icon}</span>
           <span className="truncate">{displayVal || placeholder}</span>
         </div>
-        <ChevronDown size={16} className="text-slate-400 shrink-0 ml-1" />
+        <ChevronDown size={14} className="text-slate-400 shrink-0 ml-1" />
       </button>
       {error && <p className="text-xs text-rose-500 mt-1">{error}</p>}
     </div>
   );
 
   return (
-    <div className="space-y-6">
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-6 max-w-2xl">
-        {/* Segmented Control for Transaction Type */}
-        <div className="space-y-2">
-          <label className="text-sm font-semibold text-slate-700">Transaction Type</label>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            {transactionTypes.map((t) => (
-              <button
-                key={t.value}
-                type="button"
-                onClick={() => setValue("type", t.value as any)}
-                className={cn(
-                  "py-3 px-3 rounded-xl border text-xs font-semibold text-center transition-all",
-                  "focus:outline-none focus:ring-2 focus:ring-blue-500/20",
-                  type === t.value
-                    ? "bg-slate-900 border-slate-900 text-white shadow-sm"
-                    : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50 hover:border-slate-300"
-                )}
-              >
-                {t.label}
-              </button>
-            ))}
+    <div className="space-y-4">
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 max-w-2xl">
+        {/* 1. Transaction Type Selector (Open Bottom Sheet) */}
+        {renderTrigger(
+          "Transaction Type",
+          transactionTypes.find((t) => t.value === type)?.label || "Expense",
+          "Select Transaction Type",
+          () => setActiveSelector("type"),
+          <ReceiptIndianRupee size={16} />
+        )}
+
+        {/* 2. Amount Input */}
+        <div className="space-y-1">
+          <label className="text-xs font-semibold text-slate-500">Amount</label>
+          <div className="relative">
+            <span className="absolute left-3.5 top-2.5 text-slate-400 font-semibold text-base">₹</span>
+            <input
+              type="number"
+              step="0.01"
+              placeholder="0.00"
+              {...register("amount")}
+              className="w-full pl-8 pr-4 py-2.5 rounded-xl border border-slate-200 bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all text-base font-bold min-h-11"
+            />
           </div>
+          {formErrors.amount && <p className="text-xs text-rose-500 mt-1">{formErrors.amount.message as string}</p>}
         </div>
 
-        {/* Amount & Date Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="space-y-2">
-            <label className="text-sm font-semibold text-slate-700">Amount</label>
-            <div className="relative">
-              <span className="absolute left-4 top-3 text-slate-400 font-semibold text-sm">₹</span>
-              <input
-                type="number"
-                step="0.01"
-                placeholder="0.00"
-                {...register("amount")}
-                className="w-full pl-8 pr-4 py-3 rounded-xl border border-slate-200 bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all text-sm font-semibold min-h-12"
-              />
-            </div>
-            {formErrors.amount && <p className="text-xs text-rose-500">{formErrors.amount.message as string}</p>}
-          </div>
-
-          <div className="space-y-2">
-            <label className="text-sm font-semibold text-slate-700">Date</label>
-            <div className="relative">
+        {/* 3. Date + Time Row */}
+        <div className="grid grid-cols-2 gap-4">
+          <div className="space-y-1">
+            <label className="text-xs font-semibold text-slate-500">Date</label>
+            <div className="relative flex items-center">
+              <span className="absolute left-3.5 text-slate-400"><Calendar size={14} /></span>
               <input
                 type="date"
                 value={dateString}
                 onChange={(e) => {
                   setDateString(e.target.value);
-                  setValue("date", new Date(e.target.value));
+                  updateDateTime(e.target.value, timeString);
                 }}
-                className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all text-sm min-h-12"
+                className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-semibold min-h-11"
+              />
+            </div>
+          </div>
+          <div className="space-y-1">
+            <label className="text-xs font-semibold text-slate-500">Time</label>
+            <div className="relative flex items-center">
+              <span className="absolute left-3.5 text-slate-400"><Clock size={14} /></span>
+              <input
+                type="time"
+                value={timeString}
+                onChange={(e) => {
+                  setTimeString(e.target.value);
+                  updateDateTime(dateString, e.target.value);
+                }}
+                className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-semibold min-h-11"
               />
             </div>
           </div>
         </div>
 
-        {/* Dynamic Fields Grid */}
+        {/* 4. Accounts & Dynamic Fields Row */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {/* Source Account Field (Bank Account / Card / Cash Wallet) */}
+          {/* Source Account (Bank / Cash / Card) */}
           {(type === "expense" ||
             type === "credit_card_expense" ||
             type === "transfer" ||
@@ -451,7 +516,7 @@ export function TransactionForm({
             type === "credit_card_payment") &&
             renderTrigger(
               type === "credit_card_payment"
-                ? "Source Bank Account"
+                ? "Bank Account (Source)"
                 : type === "credit_card_expense"
                   ? "Credit Card"
                   : "Account",
@@ -466,14 +531,14 @@ export function TransactionForm({
               validationErrors.sourceAccountId
             )}
 
-          {/* Destination Account Field */}
+          {/* Destination Account */}
           {(type === "income" ||
             type === "transfer" ||
             type === "borrow" ||
             type === "credit_card_payment") &&
             renderTrigger(
               type === "credit_card_payment"
-                ? "Destination Credit Card"
+                ? "Credit Card (Destination)"
                 : "Account",
               selectedDestinationAccount?.name,
               type === "credit_card_payment"
@@ -484,7 +549,7 @@ export function TransactionForm({
               validationErrors.destinationAccountId
             )}
 
-          {/* Person Field */}
+          {/* Person (For Lend / Borrow) */}
           {(type === "borrow" || type === "lend") &&
             renderTrigger(
               "Person",
@@ -495,27 +560,27 @@ export function TransactionForm({
               validationErrors.personId
             )}
 
-          {/* Category Field */}
+          {/* Category Selector (For Expense / Income / Card Expense) */}
           {(type === "expense" || type === "income" || type === "credit_card_expense") &&
             renderTrigger(
               "Category (Optional)",
               selectedCategory?.name,
               "Select Category",
               () => setActiveSelector("category"),
-              <FolderOpen size={16} />
+              selectedCategory ? getCategoryIcon(selectedCategory.name) : <FolderOpen size={16} />
             )}
         </div>
 
-        {/* Tags Field (Multi-select) */}
+        {/* 5. Tags Selector & Badges (For Expense / Income / Card Expense) */}
         {(type === "expense" || type === "income" || type === "credit_card_expense") && (
-          <div className="space-y-2">
-            <label className="text-sm font-semibold text-slate-700">Tags (Optional)</label>
+          <div className="space-y-1">
+            <label className="text-xs font-semibold text-slate-500">Tags (Optional)</label>
             <button
               type="button"
               onClick={() => setActiveSelector("tags")}
-              className="w-full px-4 py-3 rounded-xl border border-slate-200 text-left flex items-center justify-between transition-all min-h-12 bg-slate-50/50 hover:bg-slate-50/80 active:bg-slate-100/50 text-slate-400"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-left flex items-center justify-between transition-all min-h-11 bg-slate-50/50 hover:bg-slate-50/80 active:bg-slate-100/50 text-sm text-slate-400"
             >
-              <div className="flex items-center gap-2.5 truncate">
+              <div className="flex items-center gap-2 truncate">
                 <TagIcon size={16} className="text-slate-400 shrink-0" />
                 <span>
                   {selectedTags.length > 0
@@ -523,16 +588,16 @@ export function TransactionForm({
                     : "Select Tags"}
                 </span>
               </div>
-              <ChevronDown size={16} className="text-slate-400 shrink-0 ml-1" />
+              <ChevronDown size={14} className="text-slate-400 shrink-0 ml-1" />
             </button>
 
-            {/* Display Selected Tags Badges */}
+            {/* Chip UI for Selected Tags */}
             {selectedTags.length > 0 && (
-              <div className="flex flex-wrap gap-1.5 pt-1">
+              <div className="flex flex-wrap gap-1.5 pt-1.5">
                 {selectedTags.map((tag) => (
                   <span
                     key={tag.id}
-                    className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700 ring-1 ring-inset ring-blue-700/10 shadow-sm"
+                    className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-blue-700 ring-1 ring-inset ring-blue-700/10 shadow-sm"
                   >
                     {tag.name}
                     <button
@@ -554,19 +619,19 @@ export function TransactionForm({
           </div>
         )}
 
-        {/* Description Field */}
-        <div className="space-y-2">
-          <label className="text-sm font-semibold text-slate-700">Description (Optional)</label>
+        {/* 6. Description (Optional) */}
+        <div className="space-y-1">
+          <label className="text-xs font-semibold text-slate-500">Description (Optional)</label>
           <textarea
             {...register("description")}
             placeholder="Add note..."
-            className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all text-sm min-h-20 resize-none"
-            rows={3}
+            className="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all text-sm min-h-16 max-h-24 resize-none"
+            rows={2}
           />
         </div>
 
-        {/* Submit Actions */}
-        <div className="flex flex-col-reverse sm:flex-row items-center justify-end gap-3 pt-6 border-t border-slate-100">
+        {/* Action Buttons */}
+        <div className="flex flex-col-reverse sm:flex-row items-center justify-end gap-3 pt-4 border-t border-slate-100">
           <Button
             type="button"
             variant="outline"
