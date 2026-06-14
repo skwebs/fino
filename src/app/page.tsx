@@ -151,29 +151,51 @@ export default async function DashboardPage() {
                   {await Promise.all(creditCards.map(async (card) => {
                     await creditCardService.syncBillingCycles(USER_ID, card.id);
                     const stats = await creditCardService.calculateCardStats(USER_ID, card.creditCard!);
+                    
+                    const getDueDaysMessage = (days: number) => {
+                      if (days > 0) return `Due In ${days} Days`;
+                      if (days === 0) return "Due Today";
+                      return `Overdue by ${Math.abs(days)} Days`;
+                    };
+
                     return (
-                      <div key={card.id} className="p-4 rounded-lg bg-slate-50 border border-slate-100">
+                      <Link 
+                        key={card.id} 
+                        href={`/transactions?account=${card.id}&cycle=current`}
+                        className="block p-4 rounded-lg bg-slate-50 hover:bg-slate-100/60 border border-slate-100 hover:border-slate-200 transition-all cursor-pointer group"
+                      >
                         <div className="flex justify-between items-start mb-2">
                           <div>
-                            <div className="font-semibold text-slate-900">{card.name}</div>
-                            <div className="text-xs text-slate-500">Ending in {card.creditCard?.lastFourDigits}</div>
+                            <div className="font-semibold text-slate-900 group-hover:text-blue-600 transition-colors">
+                              {card.creditCard?.cardName || card.name}
+                            </div>
+                            <div className="text-xs text-slate-500 font-medium">
+                              Ending in {card.creditCard?.lastFourDigits}
+                            </div>
                           </div>
                           <div className="text-right">
                             <div className="text-sm font-bold text-rose-600">{formatCurrency(stats.outstandingAmount)}</div>
-                            <div className="text-[10px] text-slate-400 uppercase font-medium">Outstanding</div>
+                            <div className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">Outstanding</div>
                           </div>
                         </div>
-                        <div className="grid grid-cols-2 gap-4 mt-4 pt-4 border-t border-slate-200/60">
+                        <div className="grid grid-cols-2 gap-4 mt-4 pt-4 border-t border-slate-200/60 text-xs">
                           <div>
-                            <div className="text-[10px] text-slate-400 uppercase font-medium">Cycle Spend</div>
-                            <div className="text-sm font-semibold">{formatCurrency(stats.currentCycleSpending)}</div>
+                            <div className="text-[10px] text-slate-400 uppercase font-bold tracking-wider mb-0.5">Cycle Spend</div>
+                            <div className="font-semibold text-slate-800">{formatCurrency(stats.currentCycleSpending)}</div>
                           </div>
                           <div>
-                            <div className="text-[10px] text-slate-400 uppercase font-medium">Due Date</div>
-                            <div className="text-sm font-semibold">{formatDate(new Date(stats.dueDate))}</div>
+                            <div className="text-[10px] text-slate-400 uppercase font-bold tracking-wider mb-0.5">Due Info</div>
+                            <div className={cn(
+                              "font-bold",
+                              stats.dueDaysLeft < 0 ? "text-rose-600" :
+                              stats.dueDaysLeft <= 5 ? "text-amber-600" :
+                              "text-emerald-600"
+                            )}>
+                              {stats.outstandingAmount > 0 ? getDueDaysMessage(stats.dueDaysLeft) : "Settled"}
+                            </div>
                           </div>
                         </div>
-                      </div>
+                      </Link>
                     );
                   }))}
                 </div>

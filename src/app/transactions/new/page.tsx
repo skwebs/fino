@@ -8,7 +8,14 @@ import { ArrowLeft } from "lucide-react";
 
 const USER_ID = "default-user-id";
 
-export default async function NewTransactionPage() {
+interface NewTransactionPageProps {
+  searchParams: Promise<{
+    account?: string;
+  }>;
+}
+
+export default async function NewTransactionPage({ searchParams }: NewTransactionPageProps) {
+  const { account } = await searchParams;
   const accountRepo = new AccountRepository();
   const categoryRepo = new CategoryRepository();
   const personRepo = new PersonRepository();
@@ -47,6 +54,7 @@ export default async function NewTransactionPage() {
           persons={persons}
           tags={tags}
           userId={USER_ID}
+          preselectedAccountId={account}
         />
       </div>
     </div>

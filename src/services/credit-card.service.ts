@@ -203,6 +203,17 @@ export class CreditCardService {
     const latestDueDate = new Date(latestStatementDate);
     latestDueDate.setDate(latestDueDate.getDate() + card.gracePeriodDays);
 
+    // Days left calculations (normalized to midnight for accurate differences)
+    const today = new Date();
+    const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    
+    const cycleEnd = new Date(dates.currentCycle.end);
+    const cycleEndStart = new Date(cycleEnd.getFullYear(), cycleEnd.getMonth(), cycleEnd.getDate());
+    const cycleDaysLeft = Math.max(0, Math.ceil((cycleEndStart.getTime() - todayStart.getTime()) / (1000 * 60 * 60 * 24)));
+
+    const dueDateStart = new Date(latestDueDate.getFullYear(), latestDueDate.getMonth(), latestDueDate.getDate());
+    const dueDaysLeft = Math.ceil((dueDateStart.getTime() - todayStart.getTime()) / (1000 * 60 * 60 * 24));
+
     return {
       currentCycle: dates.currentCycle,
       currentCycleSpending,
@@ -212,6 +223,8 @@ export class CreditCardService {
       nextStatementDate: dates.nextStatementDate,
       dueDate: latestDueDate,
       creditLimit: limit,
+      cycleDaysLeft,
+      dueDaysLeft,
     };
   }
 }

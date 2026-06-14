@@ -1,6 +1,6 @@
 "use client";
 
-import { formatCurrency, formatDate } from "@/lib/utils";
+import { formatCurrency, formatDate, cn } from "@/lib/utils";
 import {
   Building2,
   CreditCard,
@@ -342,7 +342,7 @@ function BankAccountCard({
 
   return (
     <div className="relative group">
-      <Link href={`/accounts/${account.id}`} className="block">
+      <Link href={`/transactions?account=${account.id}`} className="block">
         <Card className="border-slate-200 hover:border-slate-300 hover:bg-slate-50/50 transition-all cursor-pointer">
           <CardContent className="p-5 flex flex-col justify-between min-h-36">
             <div className="flex items-start justify-between min-w-0">
@@ -457,64 +457,124 @@ function CreditCardAccountCard({
     utilization: 0,
     dueDate: new Date(),
     creditLimit: parseFloat(account.creditCard?.creditLimit || "0"),
+    cycleDaysLeft: 0,
+    dueDaysLeft: 0,
+    currentCycleSpending: 0,
+    currentCycle: { start: new Date(), end: new Date() },
   };
+
+  const cycleStart = stats.currentCycle?.start ? new Date(stats.currentCycle.start) : new Date();
+  const cycleEnd = stats.currentCycle?.end ? new Date(stats.currentCycle.end) : new Date();
+
+  // Due date countdown message
+  const getDueDaysMessage = (days: number) => {
+    if (days > 0) return `Due In ${days} Days`;
+    if (days === 0) return "Due Today";
+    return `Overdue by ${Math.abs(days)} Days`;
+  };
+
+  // Avoid duplicate values if they represent the same amount
+  const hasMultipleAmounts = Math.abs(stats.outstandingAmount - stats.currentCycleSpending) > 0.01;
 
   return (
     <div className="relative group">
-      <Link href={`/accounts/${account.id}`} className="block">
-        <Card className="border-slate-200 hover:border-slate-300 hover:bg-slate-50/50 transition-all cursor-pointer">
-          <CardContent className="p-5 flex flex-col justify-between min-h-36">
+      <Link href={`/transactions?account=${account.id}&cycle=current`} className="block">
+        <Card className="border-slate-200 hover:border-slate-300 hover:bg-slate-50/50 transition-all cursor-pointer shadow-sm">
+          <CardContent className="p-5 flex flex-col gap-4">
+            {/* Header: Bank & Card Name */}
             <div className="flex items-start justify-between min-w-0">
               <div className="flex items-center gap-3 min-w-0 flex-1">
                 <div className="w-10 h-10 rounded-full bg-rose-50 flex items-center justify-center text-rose-500 shrink-0">
                   <CreditCard size={20} />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <div className="font-semibold text-slate-900 truncate text-sm sm:text-base">
-                    {account.name}
+                  <div className="font-bold text-slate-900 truncate text-sm sm:text-base">
+                    {account.creditCard?.cardName || account.name}
                   </div>
-                  <div className="text-xs text-slate-500 truncate mt-0.5">
-                    {account.creditCard?.bankName} • **** {account.creditCard?.lastFourDigits}
+                  <div className="text-xs text-slate-500 truncate mt-0.5 font-medium">
+                    {account.creditCard?.bankName} •••• {account.creditCard?.lastFourDigits}
                   </div>
                 </div>
               </div>
               <div className="w-8" />
             </div>
 
-            {/* Utilization Bar */}
-            <div className="mt-3">
-              <div className="flex justify-between items-center text-[10px] text-slate-400 font-medium mb-1">
-                <span>Utilization</span>
-                <span className={stats.utilization > 80 ? "text-rose-600 font-bold" : stats.utilization > 50 ? "text-amber-600 font-bold" : "text-emerald-600 font-bold"}>
-                  {stats.utilization.toFixed(1)}%
-                </span>
+            {/* Current Billing Cycle & Days Left */}
+            <div className="bg-slate-50 rounded-xl p-3 flex justify-between items-center text-xs">
+              <div>
+                <p className="text-[10px] text-slate-400 uppercase font-bold tracking-wider mb-0.5">Current Cycle</p>
+                <p className="font-semibold text-slate-700">
+                  {formatDate(cycleStart)} → {formatDate(cycleEnd)}
+                </p>
               </div>
-              <div className="w-full bg-slate-100 rounded-full h-1 overflow-hidden">
-                <div 
-                  className={`h-1 rounded-full transition-all ${
-                    stats.utilization > 80 ? "bg-rose-500" :
-                    stats.utilization > 50 ? "bg-amber-500" :
-                    "bg-emerald-500"
-                  }`}
-                  style={{ width: `${Math.min(100, stats.utilization)}%` }}
-                />
+              <div className="bg-blue-50 text-blue-700 px-2 py-1 rounded-lg font-bold text-[10px] tracking-wide uppercase shrink-0">
+                {stats.cycleDaysLeft} Days Left
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-2 mt-4 pt-4 border-t border-slate-100 text-xs">
+            {/* Spend Statistics */}
+            <div className="grid grid-cols-2 gap-4">
               <div>
-                <p className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">Outstanding</p>
-                <p className="font-semibold text-rose-600 truncate">{formatCurrency(stats.outstandingAmount)}</p>
+                <p className="text-[10px] text-slate-400 uppercase font-bold tracking-wider mb-1">Current Spend</p>
+                <p className="text-base font-bold text-slate-900">{formatCurrency(stats.currentCycleSpending)}</p>
               </div>
-              <div className="text-right">
-                <p className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">Due Date</p>
-                <p className="font-medium text-slate-700 truncate">{formatDate(new Date(stats.dueDate))}</p>
+
+              {hasMultipleAmounts && (
+                <div>
+                  <p className="text-[10px] text-slate-400 uppercase font-bold tracking-wider mb-1">Outstanding</p>
+                  <p className="text-base font-bold text-rose-600">{formatCurrency(stats.outstandingAmount)}</p>
+                </div>
+              )}
+            </div>
+
+            {/* Due Date & Countdown */}
+            {stats.outstandingAmount > 0 && (
+              <div className="flex justify-between items-center py-2 px-3 rounded-lg border border-slate-100 bg-white shadow-sm text-xs">
+                <div className="flex flex-col">
+                  <span className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">Due Date</span>
+                  <span className="font-medium text-slate-600">{formatDate(new Date(stats.dueDate))}</span>
+                </div>
+                <span className={cn(
+                  "font-bold text-[11px] px-2 py-0.5 rounded-full shrink-0",
+                  stats.dueDaysLeft < 0 ? "bg-rose-50 text-rose-700 ring-1 ring-inset ring-rose-600/10" :
+                  stats.dueDaysLeft <= 5 ? "bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-600/10" :
+                  "bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/10"
+                )}>
+                  {getDueDaysMessage(stats.dueDaysLeft)}
+                </span>
+              </div>
+            )}
+
+            {/* Utilization Bar */}
+            <div className="pt-2">
+              <div className="flex justify-between items-center text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-1.5">
+                <span>Utilization</span>
+                <span className={cn(
+                  "font-extrabold",
+                  stats.utilization > 80 ? "text-rose-600" :
+                  stats.utilization > 50 ? "text-amber-600" :
+                  "text-emerald-600"
+                )}>
+                  {stats.utilization.toFixed(1)}%
+                </span>
+              </div>
+              <div className="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
+                <div 
+                  className={cn(
+                    "h-1.5 rounded-full transition-all duration-500",
+                    stats.utilization > 80 ? "bg-rose-500" :
+                    stats.utilization > 50 ? "bg-amber-500" :
+                    "bg-emerald-500"
+                  )}
+                  style={{ width: `${Math.min(100, stats.utilization)}%` }}
+                />
               </div>
             </div>
           </CardContent>
         </Card>
       </Link>
 
+      {/* Overflow Menu */}
       <div className="absolute right-2 top-3.5 z-10 flex items-center">
         <button
           onClick={(e) => {
