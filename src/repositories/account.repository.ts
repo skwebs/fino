@@ -1,5 +1,5 @@
 import { db } from "@/db/db";
-import { accounts, bankAccounts, creditCards, accountTypes } from "@/db/schema";
+import { accounts, bankAccounts, creditCards } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
 
 export class AccountRepository {

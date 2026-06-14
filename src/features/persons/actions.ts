@@ -5,7 +5,12 @@ import { revalidatePath } from "next/cache";
 
 const personRepo = new PersonRepository();
 
-export async function createPersonAction(userId: string, data: any) {
+interface PersonInput {
+  name: string;
+  phoneNumber?: string;
+}
+
+export async function createPersonAction(userId: string, data: PersonInput) {
   try {
     await personRepo.create({
       ...data,
@@ -19,7 +24,7 @@ export async function createPersonAction(userId: string, data: any) {
   }
 }
 
-export async function updatePersonAction(id: string, userId: string, data: any) {
+export async function updatePersonAction(id: string, userId: string, data: PersonInput) {
   try {
     await personRepo.update(id, userId, data);
     revalidatePath("/persons");

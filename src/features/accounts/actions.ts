@@ -5,7 +5,25 @@ import { revalidatePath } from "next/cache";
 
 const accountRepo = new AccountRepository();
 
-export async function createAccountAction(userId: string, data: any) {
+interface CreateAccountInput {
+  name: string;
+  typeId: string;
+  bankDetails?: {
+    bankName: string;
+    accountNumber: string;
+    minAverageBalance?: string;
+  };
+  cardDetails?: {
+    cardName: string;
+    bankName: string;
+    lastFourDigits: string;
+    creditLimit: string;
+    billingDay: number;
+    dueDay: number;
+  };
+}
+
+export async function createAccountAction(userId: string, data: CreateAccountInput) {
   try {
     const { bankDetails, cardDetails, ...accountData } = data;
     
@@ -36,7 +54,7 @@ export async function createAccountAction(userId: string, data: any) {
   }
 }
 
-export async function updateAccountAction(id: string, userId: string, data: any) {
+export async function updateAccountAction(id: string, userId: string, data: CreateAccountInput) {
   try {
     const { bankDetails, cardDetails, ...accountData } = data;
     

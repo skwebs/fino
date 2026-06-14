@@ -4,10 +4,11 @@ import { formatCurrency, formatDate, cn } from "@/lib/utils";
 import { ReceiptIndianRupee, Trash2 } from "lucide-react";
 import { deleteTransactionAction } from "@/features/transactions/actions";
 import { useState } from "react";
+import { TransactionWithDetails } from "@/types";
 
 const USER_ID = "default-user-id";
 
-export function TransactionList({ transactions }: { transactions: any[] }) {
+export function TransactionList({ transactions }: { transactions: TransactionWithDetails[] }) {
   const [loading, setLoading] = useState<string | null>(null);
 
   const handleDelete = async (id: string) => {
@@ -35,7 +36,7 @@ export function TransactionList({ transactions }: { transactions: any[] }) {
               "w-10 h-10 rounded-full flex items-center justify-center",
               t.type === 'income' ? "bg-emerald-100 text-emerald-600" : "bg-slate-100 text-slate-600"
             )}>
-              <TransactionIcon type={t.type} />
+              <TransactionIcon />
             </div>
             <div>
               <div className="font-medium text-slate-900">{t.description || t.category?.name || "Transaction"}</div>
@@ -63,6 +64,6 @@ export function TransactionList({ transactions }: { transactions: any[] }) {
   );
 }
 
-function TransactionIcon({ type }: { type: string }) {
+function TransactionIcon() {
   return <ReceiptIndianRupee size={20} />;
 }

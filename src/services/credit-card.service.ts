@@ -1,5 +1,5 @@
 import { TransactionRepository } from "@/repositories/transaction.repository";
-import { startOfMonth, endOfMonth, eachMonthOfInterval, format, subMonths } from "date-fns";
+import { CreditCard } from "@/types";
 
 export class CreditCardService {
   private transactionRepo: TransactionRepository;
@@ -36,7 +36,7 @@ export class CreditCardService {
     return this.getBillingCycle(billingDay, prevDate);
   }
 
-  async calculateCardStats(userId: string, card: any) {
+  async calculateCardStats(userId: string, card: CreditCard) {
     const { start: currentStart, end: currentEnd } = this.getBillingCycle(card.billingDay);
     const { start: prevStart, end: prevEnd } = this.getPreviousBillingCycle(card.billingDay);
 

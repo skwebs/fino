@@ -120,6 +120,24 @@ export class TransactionRepository {
     });
   }
 
+  async findById(id: string, userId: string) {
+    return await db.query.transactions.findFirst({
+      where: and(eq(transactions.id, id), eq(transactions.userId, userId)),
+      with: {
+        sourceAccount: true,
+        destinationAccount: true,
+        person: true,
+        category: true,
+        transactionTags: {
+          with: {
+            tag: true,
+          },
+        },
+        attachments: true,
+      },
+    });
+  }
+
   async update(
     id: string,
     userId: string,

@@ -14,6 +14,12 @@ export class TagRepository {
     });
   }
 
+  async findById(id: string, userId: string) {
+    return await db.query.tags.findFirst({
+      where: and(eq(tags.id, id), eq(tags.userId, userId)),
+    });
+  }
+
   async update(id: string, userId: string, data: Partial<typeof tags.$inferInsert>) {
     const [result] = await db
       .update(tags)

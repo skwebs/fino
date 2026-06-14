@@ -4,25 +4,59 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { categorySchema } from "@/validators";
 import { Button } from "@/components/ui/button";
-import { createCategoryAction } from "@/features/categories/actions";
+import { createCategoryAction, updateCategoryAction } from "@/features/categories/actions";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Category } from "@/types";
 import { z } from "zod";
 
 type CategoryFormValues = z.input<typeof categorySchema>;
 
-export function CategoryForm({ categories, userId }: { categories: Category[], userId: string }) {
+export function CategoryForm({ 
+  categories, 
+  userId,
+  initialData
+}: { 
+  categories: Category[], 
+  userId: string,
+  initialData?: Category
+}) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
 
-  const { register, handleSubmit, formState: { errors } } = useForm<CategoryFormValues>({
+  const { register, handleSubmit, formState: { errors, isDirty } } = useForm<CategoryFormValues>({
     resolver: zodResolver(categorySchema),
+    defaultValues: initialData ? {
+      name: initialData.name,
+      parentId: initialData.parentId || "",
+    } : undefined
   });
+
+  const handleCancel = () => {
+    if (isDirty) {
+      if (!confirm("You have unsaved changes. Are you sure you want to discard them?")) {
+        return;
+      }
+    }
+    router.back();
+  };
+
+  useEffect(() => {
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (isDirty) {
+        e.preventDefault();
+        e.returnValue = "";
+      }
+    };
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [isDirty]);
 
   const onSubmit = async (data: CategoryFormValues) => {
     setLoading(true);
-    const result = await createCategoryAction(userId, data);
+    const result = initialData 
+      ? await updateCategoryAction(initialData.id, userId, data)
+      : await createCategoryAction(userId, data);
     setLoading(false);
     
     if (result.success) {
@@ -51,15 +85,29 @@ export function CategoryForm({ categories, userId }: { categories: Category[], u
           className="w-full p-2 rounded-md border border-slate-200 bg-white"
         >
           <option value="">None (Top Level)</option>
-          {categories.filter(c => !c.parentId).map(c => (
+          {categories.filter(c => !c.parentId && c.id !== initialData?.id).map(c => (
             <option key={c.id} value={c.id}>{c.name}</option>
           ))}
         </select>
       </div>
 
-      <Button type="submit" disabled={loading} className="w-full py-6">
-        {loading ? "Saving..." : "Create Category"}
-      </Button>
+      <div className="flex flex-col-reverse sm:flex-row items-center justify-end gap-3 pt-4 border-t border-slate-100">
+        <Button
+          type="button"
+          variant="outline"
+          onClick={handleCancel}
+          className="w-full sm:w-auto min-h-11"
+        >
+          Cancel
+        </Button>
+        <Button
+          type="submit"
+          disabled={loading}
+          className="w-full sm:w-auto min-h-11 px-6"
+        >
+          {loading ? "Saving..." : initialData ? "Save Changes" : "Create Category"}
+        </Button>
+      </div>
     </form>
   );
 }

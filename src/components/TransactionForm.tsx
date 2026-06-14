@@ -4,11 +4,11 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { transactionSchema } from "@/validators";
 import { Button } from "@/components/ui/button";
-import { createTransactionAction } from "@/features/transactions/actions";
+import { createTransactionAction, updateTransactionAction } from "@/features/transactions/actions";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
-import { Account, Category, Person, Tag } from "@/types";
+import { Account, Category, Person, Tag, TransactionWithDetails } from "@/types";
 import { z } from "zod";
 
 type TransactionFormValues = z.infer<typeof transactionSchema>;
@@ -17,32 +17,66 @@ export function TransactionForm({
   accounts, 
   categories, 
   persons, 
-  tags,
-  userId 
+  userId,
+  initialData
 }: { 
   accounts: Account[], 
   categories: Category[], 
   persons: Person[], 
   tags: Tag[],
-  userId: string 
+  userId: string,
+  initialData?: TransactionWithDetails
 }) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
 
-  const { register, handleSubmit, formState: { errors }, watch } = useForm<TransactionFormValues>({
+  const { register, handleSubmit, formState: { errors, isDirty } } = useForm<TransactionFormValues>({
     resolver: zodResolver(transactionSchema),
-    defaultValues: {
+    defaultValues: initialData ? {
+      type: initialData.type,
+      amount: initialData.amount,
+      sourceAccountId: initialData.sourceAccountId || "",
+      destinationAccountId: initialData.destinationAccountId || "",
+      categoryId: initialData.categoryId || "",
+      personId: initialData.personId || "",
+      description: initialData.description || "",
+      date: initialData.date ? new Date(initialData.date) : new Date(),
+      tags: initialData.transactionTags?.map(t => t.tagId) || [],
+    } : {
       type: "expense",
       date: new Date(),
       amount: "",
+      tags: [],
     }
   });
 
-  const transactionType = watch("type");
+
+
+  const handleCancel = () => {
+    if (isDirty) {
+      if (!confirm("You have unsaved changes. Are you sure you want to discard them?")) {
+        return;
+      }
+    }
+    router.back();
+  };
+
+  useEffect(() => {
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (isDirty) {
+        e.preventDefault();
+        e.returnValue = "";
+      }
+    };
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [isDirty]);
 
   const onSubmit = async (data: TransactionFormValues) => {
     setLoading(true);
-    const result = await createTransactionAction(userId, data);
+    const result = initialData
+      ? await updateTransactionAction(initialData.id, userId, data)
+      : await createTransactionAction(userId, data);
     setLoading(false);
     
     if (result.success) {
@@ -141,9 +175,23 @@ export function TransactionForm({
         />
       </div>
 
-      <Button type="submit" disabled={loading} className="w-full py-6 text-lg">
-        {loading ? "Saving..." : "Save Transaction"}
-      </Button>
+      <div className="flex flex-col-reverse sm:flex-row items-center justify-end gap-3 pt-4 border-t border-slate-100">
+        <Button
+          type="button"
+          variant="outline"
+          onClick={handleCancel}
+          className="w-full sm:w-auto min-h-11"
+        >
+          Cancel
+        </Button>
+        <Button
+          type="submit"
+          disabled={loading}
+          className="w-full sm:w-auto min-h-11 px-6"
+        >
+          {loading ? "Saving..." : initialData ? "Save Changes" : "Save Transaction"}
+        </Button>
+      </div>
     </form>
   );
 }

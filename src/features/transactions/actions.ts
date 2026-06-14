@@ -8,7 +8,7 @@ import { revalidatePath } from "next/cache";
 const transactionService = new TransactionService();
 const transactionRepo = new TransactionRepository();
 
-export async function createTransactionAction(userId: string, formData: any) {
+export async function createTransactionAction(userId: string, formData: unknown) {
   const validated = transactionSchema.safeParse(formData);
 
   if (!validated.success) {
@@ -33,7 +33,7 @@ export async function createTransactionAction(userId: string, formData: any) {
   }
 }
 
-export async function updateTransactionAction(id: string, userId: string, formData: any) {
+export async function updateTransactionAction(id: string, userId: string, formData: unknown) {
   const validated = transactionSchema.safeParse(formData);
 
   if (!validated.success) {

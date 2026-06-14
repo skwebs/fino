@@ -2,16 +2,16 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { 
-  LayoutDashboard, 
-  ReceiptIndianRupee, 
-  CreditCard, 
-  Building2, 
-  Users, 
-  Tags, 
+import {
+  LayoutDashboard,
+  ReceiptIndianRupee,
+  CreditCard,
+  Building2,
+  Users,
+  Tags,
   PieChart,
   Menu,
-  X
+  X,
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { cn } from "@/lib/utils";
@@ -30,10 +30,22 @@ export function Navigation() {
   const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
 
+  const [prevPathname, setPrevPathname] = useState(pathname);
+
   // Close sidebar on mobile when route changes
-  useEffect(() => {
+  if (pathname !== prevPathname) {
+    setPrevPathname(pathname);
     setIsOpen(false);
-  }, [pathname]);
+  }
+
+  // Close mobile sidebar on window resize
+  useEffect(() => {
+    const handleResize = () => {
+      setIsOpen(false);
+    };
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
 
   return (
     <>
@@ -47,17 +59,19 @@ export function Navigation() {
 
       {/* Sidebar Overlay */}
       {isOpen && (
-        <div 
-          className="fixed inset-0 bg-black/50 z-40 lg:hidden" 
+        <div
+          className="fixed inset-0 bg-black/50 z-40 lg:hidden"
           onClick={() => setIsOpen(false)}
         />
       )}
 
       {/* Sidebar */}
-      <div className={cn(
-        "fixed inset-y-0 left-0 w-64 bg-slate-900 text-white z-50 transform transition-transform duration-200 ease-in-out lg:translate-x-0 lg:static lg:h-screen",
-        isOpen ? "translate-x-0" : "-translate-x-full"
-      )}>
+      <div
+        className={cn(
+          "fixed inset-y-0 left-0 w-64 bg-slate-900 text-white z-50 transform transition-transform duration-200 ease-in-out lg:translate-x-0 lg:sticky lg:top-0 lg:h-screen",
+          isOpen ? "translate-x-0" : "-translate-x-full",
+        )}
+      >
         <div className="p-6">
           <div className="hidden lg:block text-2xl font-bold mb-8">Fino</div>
           <nav className="flex flex-col gap-1">
@@ -69,9 +83,9 @@ export function Navigation() {
                   href={item.href}
                   className={cn(
                     "flex items-center gap-3 px-4 py-3 rounded-xl transition-all",
-                    isActive 
-                      ? "bg-blue-600 text-white shadow-lg shadow-blue-900/20" 
-                      : "text-slate-400 hover:text-white hover:bg-slate-800"
+                    isActive
+                      ? "bg-blue-600 text-white shadow-lg shadow-blue-900/20"
+                      : "text-slate-400 hover:text-white hover:bg-slate-800",
                   )}
                 >
                   <item.icon size={20} />
@@ -88,12 +102,12 @@ export function Navigation() {
         {navItems.slice(0, 2).map((item) => {
           const isActive = pathname === item.href;
           return (
-            <Link 
-              key={item.href} 
-              href={item.href} 
+            <Link
+              key={item.href}
+              href={item.href}
               className={cn(
-                "flex flex-col items-center gap-1 min-w-[60px]",
-                isActive ? "text-blue-600" : "text-slate-400"
+                "flex flex-col items-center gap-1 min-w-15",
+                isActive ? "text-blue-600" : "text-slate-400",
               )}
             >
               <item.icon size={20} />
@@ -102,8 +116,8 @@ export function Navigation() {
           );
         })}
 
-        <Link 
-          href="/transactions/new" 
+        <Link
+          href="/transactions/new"
           className="flex flex-col items-center justify-center -mt-12 bg-blue-600 text-white w-14 h-14 rounded-full shadow-lg border-4 border-slate-50 transition-transform active:scale-95"
         >
           <ReceiptIndianRupee size={24} />
@@ -112,12 +126,12 @@ export function Navigation() {
         {navItems.slice(2, 4).map((item) => {
           const isActive = pathname === item.href;
           return (
-            <Link 
-              key={item.href} 
-              href={item.href} 
+            <Link
+              key={item.href}
+              href={item.href}
               className={cn(
-                "flex flex-col items-center gap-1 min-w-[60px]",
-                isActive ? "text-blue-600" : "text-slate-400"
+                "flex flex-col items-center gap-1 min-w-15",
+                isActive ? "text-blue-600" : "text-slate-400",
               )}
             >
               <item.icon size={20} />

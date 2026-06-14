@@ -5,7 +5,11 @@ import { revalidatePath } from "next/cache";
 
 const tagRepo = new TagRepository();
 
-export async function createTagAction(userId: string, data: any) {
+interface TagInput {
+  name: string;
+}
+
+export async function createTagAction(userId: string, data: TagInput) {
   try {
     await tagRepo.create({
       ...data,
@@ -19,7 +23,7 @@ export async function createTagAction(userId: string, data: any) {
   }
 }
 
-export async function updateTagAction(id: string, userId: string, data: any) {
+export async function updateTagAction(id: string, userId: string, data: TagInput) {
   try {
     await tagRepo.update(id, userId, data);
     revalidatePath("/tags");

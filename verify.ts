@@ -2,8 +2,6 @@ import 'dotenv/config';
 import { AccountRepository } from "./src/repositories/account.repository";
 import { TransactionRepository } from "./src/repositories/transaction.repository";
 import { PersonRepository } from "./src/repositories/person.repository";
-import { CategoryRepository } from "./src/repositories/category.repository";
-import { CreditCardService } from "./src/services/credit-card.service";
 import { PersonService } from "./src/services/person.service";
 
 const USER_ID = "test-user-" + Date.now();
@@ -14,8 +12,6 @@ async function runVerification() {
   const accountRepo = new AccountRepository();
   const transactionRepo = new TransactionRepository();
   const personRepo = new PersonRepository();
-  const categoryRepo = new CategoryRepository();
-  const ccService = new CreditCardService();
   const personService = new PersonService();
 
   try {
@@ -25,7 +21,6 @@ async function runVerification() {
     console.log(`✅ Account Types Found: ${types.length}`);
 
     const bankType = types.find(t => t.name === 'Bank');
-    const personType = types.find(t => t.name === 'Person');
 
     // 2. Create a Person
     const person = await personRepo.create({

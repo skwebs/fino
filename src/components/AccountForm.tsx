@@ -1,14 +1,21 @@
 "use client";
 
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { accountSchema, bankAccountSchema, creditCardSchema } from "@/validators";
+import {
+  accountSchema,
+  bankAccountSchema,
+  creditCardSchema,
+} from "@/validators";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { createAccountAction } from "@/features/accounts/actions";
-import { AccountType } from "@/types";
+import { useState, useEffect } from "react";
+import {
+  createAccountAction,
+  updateAccountAction,
+} from "@/features/accounts/actions";
+import { AccountType, AccountWithDetails } from "@/types";
 
 // Combined schema for the form
 const combinedSchema = accountSchema.extend({
@@ -18,21 +25,87 @@ const combinedSchema = accountSchema.extend({
 
 type AccountFormValues = z.input<typeof combinedSchema>;
 
-export function AccountForm({ accountTypes, userId }: { accountTypes: AccountType[], userId: string }) {
+export function AccountForm({
+  accountTypes,
+  userId,
+  initialData,
+}: {
+  accountTypes: AccountType[];
+  userId: string;
+  initialData?: AccountWithDetails;
+}) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
-  const { register, handleSubmit, watch, formState: { errors } } = useForm<AccountFormValues>({
+  const {
+    register,
+    handleSubmit,
+    control,
+    formState: { errors, isDirty },
+  } = useForm<AccountFormValues>({
     resolver: zodResolver(combinedSchema),
+    defaultValues: initialData
+      ? {
+          name: initialData.name,
+          typeId: initialData.typeId,
+          bankDetails: initialData.bankAccount
+            ? {
+                bankName: initialData.bankAccount.bankName,
+                accountNumber: initialData.bankAccount.accountNumber,
+                minAverageBalance:
+                  initialData.bankAccount.minAverageBalance || "0",
+              }
+            : undefined,
+          cardDetails: initialData.creditCard
+            ? {
+                cardName: initialData.creditCard.cardName,
+                bankName: initialData.creditCard.bankName,
+                lastFourDigits: initialData.creditCard.lastFourDigits,
+                creditLimit: initialData.creditCard.creditLimit,
+                billingDay: initialData.creditCard.billingDay,
+                dueDay: initialData.creditCard.dueDay,
+              }
+            : undefined,
+        }
+      : undefined,
   });
 
-  const selectedTypeId = watch("typeId");
-  const selectedType = accountTypes.find(t => t.id === selectedTypeId)?.name;
+  const selectedTypeId = useWatch({
+    control,
+    name: "typeId",
+  });
+  const selectedType = accountTypes.find((t) => t.id === selectedTypeId)?.name;
+
+  const handleCancel = () => {
+    if (isDirty) {
+      if (
+        !confirm(
+          "You have unsaved changes. Are you sure you want to discard them?",
+        )
+      ) {
+        return;
+      }
+    }
+    router.back();
+  };
+
+  useEffect(() => {
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (isDirty) {
+        e.preventDefault();
+        e.returnValue = "";
+      }
+    };
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [isDirty]);
 
   const onSubmit = async (data: AccountFormValues) => {
     setLoading(true);
-    const result = await createAccountAction(userId, data);
+    const result = initialData
+      ? await updateAccountAction(initialData.id, userId, data)
+      : await createAccountAction(userId, data);
     setLoading(false);
-    
+
     if (result.success) {
       router.push("/accounts");
     } else {
@@ -45,84 +118,148 @@ export function AccountForm({ accountTypes, userId }: { accountTypes: AccountTyp
       <div className="space-y-4">
         <div className="space-y-2">
           <label className="text-sm font-medium">Account Type</label>
-          <select 
-            {...register("typeId")} 
+          <select
+            {...register("typeId")}
             className="w-full p-2 rounded-md border border-slate-200 bg-white"
           >
             <option value="">Select Type</option>
-            {accountTypes.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
+            {accountTypes.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.name}
+              </option>
+            ))}
           </select>
-          {errors.typeId && <p className="text-xs text-rose-500">{errors.typeId.message as string}</p>}
+          {errors.typeId && (
+            <p className="text-xs text-rose-500">
+              {errors.typeId.message as string}
+            </p>
+          )}
         </div>
 
         <div className="space-y-2">
           <label className="text-sm font-medium">Account Display Name</label>
-          <input 
-            {...register("name")} 
+          <input
+            {...register("name")}
             placeholder="e.g., My Salary Account, HDFC Regalia"
             className="w-full p-2 rounded-md border border-slate-200 bg-white"
           />
-          {errors.name && <p className="text-xs text-rose-500">{errors.name.message as string}</p>}
+          {errors.name && (
+            <p className="text-xs text-rose-500">
+              {errors.name.message as string}
+            </p>
+          )}
         </div>
 
-        {selectedType === 'Bank' && (
+        {selectedType === "Bank" && (
           <div className="p-4 bg-slate-50 rounded-lg space-y-4 border border-slate-100">
             <h3 className="font-medium text-slate-700">Bank Details</h3>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <label className="text-sm">Bank Name</label>
-                <input {...register("bankDetails.bankName")} className="w-full p-2 rounded-md border border-slate-200 bg-white" />
+                <input
+                  {...register("bankDetails.bankName")}
+                  className="w-full p-2 rounded-md border border-slate-200 bg-white"
+                />
               </div>
               <div className="space-y-2">
                 <label className="text-sm">Account Number</label>
-                <input {...register("bankDetails.accountNumber")} className="w-full p-2 rounded-md border border-slate-200 bg-white" />
+                <input
+                  {...register("bankDetails.accountNumber")}
+                  className="w-full p-2 rounded-md border border-slate-200 bg-white"
+                />
               </div>
             </div>
             <div className="space-y-2">
               <label className="text-sm">Min. Average Balance (MAB)</label>
-              <input {...register("bankDetails.minAverageBalance")} className="w-full p-2 rounded-md border border-slate-200 bg-white" placeholder="0.00" />
+              <input
+                {...register("bankDetails.minAverageBalance")}
+                className="w-full p-2 rounded-md border border-slate-200 bg-white"
+                placeholder="0.00"
+              />
             </div>
           </div>
         )}
 
-        {selectedType === 'Credit Card' && (
+        {selectedType === "Credit Card" && (
           <div className="p-4 bg-slate-50 rounded-lg space-y-4 border border-slate-100">
             <h3 className="font-medium text-slate-700">Card Details</h3>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <label className="text-sm">Card Name</label>
-                <input {...register("cardDetails.cardName")} className="w-full p-2 rounded-md border border-slate-200 bg-white" />
+                <input
+                  {...register("cardDetails.cardName")}
+                  className="w-full p-2 rounded-md border border-slate-200 bg-white"
+                />
               </div>
               <div className="space-y-2">
                 <label className="text-sm">Bank Name</label>
-                <input {...register("cardDetails.bankName")} className="w-full p-2 rounded-md border border-slate-200 bg-white" />
+                <input
+                  {...register("cardDetails.bankName")}
+                  className="w-full p-2 rounded-md border border-slate-200 bg-white"
+                />
               </div>
             </div>
             <div className="grid grid-cols-3 gap-4">
               <div className="space-y-2">
                 <label className="text-sm">Last 4 Digits</label>
-                <input {...register("cardDetails.lastFourDigits")} maxLength={4} className="w-full p-2 rounded-md border border-slate-200 bg-white" />
+                <input
+                  {...register("cardDetails.lastFourDigits")}
+                  maxLength={4}
+                  className="w-full p-2 rounded-md border border-slate-200 bg-white"
+                />
               </div>
               <div className="space-y-2">
                 <label className="text-sm">Billing Day</label>
-                <input type="number" {...register("cardDetails.billingDay", { valueAsNumber: true })} className="w-full p-2 rounded-md border border-slate-200 bg-white" />
+                <input
+                  type="number"
+                  {...register("cardDetails.billingDay", {
+                    valueAsNumber: true,
+                  })}
+                  className="w-full p-2 rounded-md border border-slate-200 bg-white"
+                />
               </div>
               <div className="space-y-2">
                 <label className="text-sm">Due Day</label>
-                <input type="number" {...register("cardDetails.dueDay", { valueAsNumber: true })} className="w-full p-2 rounded-md border border-slate-200 bg-white" />
+                <input
+                  type="number"
+                  {...register("cardDetails.dueDay", { valueAsNumber: true })}
+                  className="w-full p-2 rounded-md border border-slate-200 bg-white"
+                />
               </div>
             </div>
             <div className="space-y-2">
               <label className="text-sm">Credit Limit</label>
-              <input {...register("cardDetails.creditLimit")} className="w-full p-2 rounded-md border border-slate-200 bg-white" placeholder="0.00" />
+              <input
+                {...register("cardDetails.creditLimit")}
+                className="w-full p-2 rounded-md border border-slate-200 bg-white"
+                placeholder="0.00"
+              />
             </div>
           </div>
         )}
       </div>
 
-      <Button type="submit" disabled={loading} className="w-full py-6 text-lg">
-        {loading ? "Saving..." : "Create Account"}
-      </Button>
+      <div className="flex flex-col-reverse sm:flex-row items-center justify-end gap-3 pt-4 border-t border-slate-100">
+        <Button
+          type="button"
+          variant="outline"
+          onClick={handleCancel}
+          className="w-full sm:w-auto min-h-11"
+        >
+          Cancel
+        </Button>
+        <Button
+          type="submit"
+          disabled={loading}
+          className="w-full sm:w-auto min-h-11 px-6"
+        >
+          {loading
+            ? "Saving..."
+            : initialData
+              ? "Save Changes"
+              : "Create Account"}
+        </Button>
+      </div>
     </form>
   );
 }

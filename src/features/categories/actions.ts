@@ -5,7 +5,12 @@ import { revalidatePath } from "next/cache";
 
 const categoryRepo = new CategoryRepository();
 
-export async function createCategoryAction(userId: string, data: any) {
+interface CategoryInput {
+  name: string;
+  parentId?: string | null;
+}
+
+export async function createCategoryAction(userId: string, data: CategoryInput) {
   try {
     await categoryRepo.create({
       ...data,
@@ -19,7 +24,7 @@ export async function createCategoryAction(userId: string, data: any) {
   }
 }
 
-export async function updateCategoryAction(id: string, userId: string, data: any) {
+export async function updateCategoryAction(id: string, userId: string, data: CategoryInput) {
   try {
     await categoryRepo.update(id, userId, data);
     revalidatePath("/categories");
