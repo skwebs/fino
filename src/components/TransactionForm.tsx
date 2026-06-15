@@ -476,15 +476,16 @@ export function TransactionForm({
     placeholder: string,
     onClick: () => void,
     icon: React.ReactNode,
-    error?: string
+    error?: string,
+    className?: string
   ) => (
-    <div className="space-y-1">
-      <label className="text-xs font-semibold text-slate-500">{label}</label>
+    <div className={cn("space-y-0.5", className)}>
+      <label className="text-[11px] font-bold text-slate-500 uppercase tracking-tight ml-0.5">{label}</label>
       <button
         type="button"
         onClick={onClick}
         className={cn(
-          "w-full px-3 py-2 rounded-xl border text-left flex items-center justify-between transition-all min-h-10 bg-slate-50/50 hover:bg-slate-50/80 active:bg-slate-100/50 text-sm",
+          "w-full px-3 py-2 rounded-xl border text-left flex items-center justify-between transition-all min-h-11 bg-slate-50/50 hover:bg-slate-50/80 active:bg-slate-100/50 text-sm",
           error ? "border-rose-300 ring-1 ring-rose-300" : "border-slate-200",
           displayVal ? "text-slate-900 font-semibold" : "text-slate-400"
         )}
@@ -495,7 +496,7 @@ export function TransactionForm({
         </div>
         <ChevronDown size={14} className="text-slate-400 shrink-0 ml-1" />
       </button>
-      {error && <p className="text-xs text-rose-500 mt-1">{error}</p>}
+      {error && <p className="text-[10px] text-rose-500 font-medium mt-0.5 ml-0.5">{error}</p>}
     </div>
   );
 
@@ -503,29 +504,41 @@ export function TransactionForm({
 
   return (
     <div className="space-y-3">
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-3 max-w-2xl">
-        {/* 1. Amount Input */}
-        <div className="space-y-1">
-          <label className="text-xs font-semibold text-slate-500">Amount</label>
-          <div className="relative">
-            <span className="absolute left-3 top-2 text-slate-400 font-semibold text-base">₹</span>
-            <input
-              type="number"
-              step="0.01"
-              placeholder="0.00"
-              {...register("amount")}
-              className="w-full pl-7 pr-4 py-2 rounded-xl border border-slate-200 bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all text-base font-bold min-h-10"
-            />
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-2 max-w-2xl">
+        {/* 1. Amount & Transaction Type Row */}
+        <div className="flex gap-2.5">
+          <div className="w-[68%] space-y-0.5">
+            <label className="text-[11px] font-bold text-slate-500 uppercase tracking-tight ml-0.5">Amount</label>
+            <div className="relative">
+              <span className="absolute left-3 top-[13px] text-slate-400 font-bold text-base leading-none">₹</span>
+              <input
+                type="number"
+                step="0.01"
+                placeholder="0.00"
+                {...register("amount")}
+                className="w-full pl-7 pr-3 py-2 rounded-xl border border-slate-200 bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all text-base font-bold min-h-11"
+              />
+            </div>
+            {formErrors.amount && <p className="text-[10px] text-rose-500 font-medium mt-0.5 ml-0.5">{formErrors.amount.message as string}</p>}
           </div>
-          {formErrors.amount && <p className="text-xs text-rose-500 mt-1">{formErrors.amount.message as string}</p>}
+
+          {renderTrigger(
+            "Type",
+            transactionTypes.find((t) => t.value === type)?.label || "Expense",
+            "Type",
+            () => setActiveSelector("type"),
+            transactionTypes.find((t) => t.value === type)?.icon || <ReceiptIndianRupee size={16} />,
+            undefined,
+            "flex-1"
+          )}
         </div>
 
         {/* 2. Date + Time Row */}
-        <div className="grid grid-cols-2 gap-3">
-          <div className="space-y-1">
-            <label className="text-xs font-semibold text-slate-500">Date</label>
-            <div className="relative flex items-center">
-              <span className="absolute left-3 text-slate-400"><Calendar size={14} /></span>
+        <div className="flex gap-2.5">
+          <div className="w-[60%] space-y-0.5">
+            <label className="text-[11px] font-bold text-slate-500 uppercase tracking-tight ml-0.5">Date</label>
+            <div className="relative flex items-center group">
+              <span className="absolute left-3 text-slate-400 pointer-events-none group-focus-within:text-blue-500 transition-colors"><Calendar size={14} /></span>
               <input
                 type="date"
                 value={dateString}
@@ -533,14 +546,15 @@ export function TransactionForm({
                   setDateString(e.target.value);
                   updateDateTime(e.target.value, timeString);
                 }}
-                className="w-full pl-8 pr-2 py-2 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-semibold min-h-10"
+                className="w-full pl-8 pr-8 py-2 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-semibold min-h-11 appearance-none"
               />
+              <ChevronDown size={14} className="absolute right-3 text-slate-400 pointer-events-none" />
             </div>
           </div>
-          <div className="space-y-1">
-            <label className="text-xs font-semibold text-slate-500">Time</label>
-            <div className="relative flex items-center">
-              <span className="absolute left-3 text-slate-400"><Clock size={14} /></span>
+          <div className="flex-1 space-y-0.5">
+            <label className="text-[11px] font-bold text-slate-500 uppercase tracking-tight ml-0.5">Time</label>
+            <div className="relative flex items-center group">
+              <span className="absolute left-3 text-slate-400 pointer-events-none group-focus-within:text-blue-500 transition-colors"><Clock size={14} /></span>
               <input
                 type="time"
                 value={timeString}
@@ -548,23 +562,15 @@ export function TransactionForm({
                   setTimeString(e.target.value);
                   updateDateTime(dateString, e.target.value);
                 }}
-                className="w-full pl-8 pr-2 py-2 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-semibold min-h-10"
+                className="w-full pl-8 pr-8 py-2 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-semibold min-h-11 appearance-none"
               />
+              <ChevronDown size={14} className="absolute right-3 text-slate-400 pointer-events-none" />
             </div>
           </div>
         </div>
 
-        {/* 3. Transaction Type Selector (Open Bottom Sheet) */}
-        {renderTrigger(
-          "Transaction Type",
-          transactionTypes.find((t) => t.value === type)?.label || "Expense",
-          "Select Transaction Type",
-          () => setActiveSelector("type"),
-          transactionTypes.find((t) => t.value === type)?.icon || <ReceiptIndianRupee size={16} />
-        )}
-
-        {/* 4. Accounts & Dynamic Fields Row */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        {/* 3. Accounts & Dynamic Fields Row */}
+        <div className="flex flex-col gap-2">
           {/* Source Account (Bank / Cash / Card) */}
           {(type === "expense" ||
             type === "credit_card_expense" ||
@@ -573,15 +579,15 @@ export function TransactionForm({
             type === "credit_card_payment") &&
             renderTrigger(
               type === "credit_card_payment"
-                ? "Bank Account (Source)"
+                ? "From Bank Account"
                 : type === "credit_card_expense"
                   ? "Credit Card"
-                  : "Account",
+                  : "Account / Wallet",
               selectedSourceAccount?.name,
               type === "credit_card_payment"
-                ? "Select Bank Account"
+                ? "Select Bank"
                 : type === "credit_card_expense"
-                  ? "Select Credit Card"
+                  ? "Select Card"
                   : "Select Account",
               () => setActiveSelector("sourceAccount"),
               type === "credit_card_expense" ? <CreditCardIcon size={16} /> : <Building2 size={16} />,
@@ -595,11 +601,11 @@ export function TransactionForm({
             type === "credit_card_payment") &&
             renderTrigger(
               type === "credit_card_payment"
-                ? "Credit Card (Destination)"
-                : "Account",
+                ? "To Credit Card"
+                : "To Account",
               selectedDestinationAccount?.name,
               type === "credit_card_payment"
-                ? "Select Credit Card"
+                ? "Select Card"
                 : "Select Account",
               () => setActiveSelector("destinationAccount"),
               type === "credit_card_payment" ? <CreditCardIcon size={16} /> : <Building2 size={16} />,
@@ -616,45 +622,51 @@ export function TransactionForm({
               <User size={16} />,
               validationErrors.personId
             )}
-
-          {/* Category Selector (For Expense / Income / Card Expense) */}
-          {(type === "expense" || type === "income" || type === "credit_card_expense") &&
-            renderTrigger(
-              "Category (Optional)",
-              selectedCategory?.name,
-              "Select Category",
-              () => setActiveSelector("category"),
-              selectedCategory ? getCategoryIcon(selectedCategory.name) : <FolderOpen size={16} />
-            )}
         </div>
 
-        {/* 5. Tags Selector & Badges (For Expense / Income / Card Expense) */}
+        {/* 4. Category & Tags Row */}
         {(type === "expense" || type === "income" || type === "credit_card_expense") && (
-          <div className="space-y-1">
-            <label className="text-xs font-semibold text-slate-500">Tags (Optional)</label>
-            <button
-              type="button"
-              onClick={() => setActiveSelector("tags")}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-left flex items-center justify-between transition-all min-h-11 bg-slate-50/50 hover:bg-slate-50/80 active:bg-slate-100/50 text-sm text-slate-400"
-            >
-              <div className="flex items-center gap-2 truncate">
-                <TagIcon size={16} className="text-slate-400 shrink-0" />
-                <span>
-                  {selectedTags.length > 0
-                    ? `${selectedTags.length} tag(s) selected`
-                    : "Select Tags"}
-                </span>
+          <div className="space-y-2">
+            <div className="flex gap-2.5">
+              {/* Category Selector */}
+              {renderTrigger(
+                "Category",
+                selectedCategory?.name,
+                "Select Category",
+                () => setActiveSelector("category"),
+                selectedCategory ? getCategoryIcon(selectedCategory.name) : <FolderOpen size={16} />,
+                undefined,
+                "w-[60%]"
+              )}
+
+              {/* Tags Selector */}
+              <div className="flex-1 space-y-0.5">
+                <label className="text-[11px] font-bold text-slate-500 uppercase tracking-tight ml-0.5">Tags</label>
+                <button
+                  type="button"
+                  onClick={() => setActiveSelector("tags")}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-left flex items-center justify-between transition-all min-h-11 bg-slate-50/50 hover:bg-slate-50/80 active:bg-slate-100/50 text-sm text-slate-400"
+                >
+                  <div className="flex items-center gap-2 truncate">
+                    <TagIcon size={16} className="text-slate-400 shrink-0" />
+                    <span className="truncate">
+                      {selectedTags.length > 0
+                        ? `${selectedTags.length} tags`
+                        : "Tags"}
+                    </span>
+                  </div>
+                  <ChevronDown size={14} className="text-slate-400 shrink-0 ml-1" />
+                </button>
               </div>
-              <ChevronDown size={14} className="text-slate-400 shrink-0 ml-1" />
-            </button>
+            </div>
 
             {/* Chip UI for Selected Tags */}
             {selectedTags.length > 0 && (
-              <div className="flex flex-wrap gap-1.5 pt-1.5">
+              <div className="flex flex-wrap gap-1.5 pt-0.5">
                 {selectedTags.map((tag) => (
                   <span
                     key={tag.id}
-                    className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-blue-700 ring-1 ring-inset ring-blue-700/10 shadow-sm"
+                    className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-bold text-blue-700 ring-1 ring-inset ring-blue-700/10 shadow-sm"
                   >
                     {tag.name}
                     <button
@@ -676,9 +688,9 @@ export function TransactionForm({
           </div>
         )}
 
-        {/* 6. Attachments (Optional) */}
-        <div className="space-y-1">
-          <label className="text-xs font-semibold text-slate-500">Attachments (Optional)</label>
+        {/* 5. Attachments (Optional) */}
+        <div className="space-y-0.5">
+          <label className="text-[11px] font-bold text-slate-500 uppercase tracking-tight ml-0.5">Attachments</label>
           <div className="space-y-2">
             <input
               type="file"
@@ -690,25 +702,24 @@ export function TransactionForm({
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="flex items-center gap-2 px-3 py-2 rounded-xl border border-dashed border-slate-300 hover:border-blue-500 hover:bg-blue-50/50 transition-all text-sm text-slate-600 w-full justify-center"
+              className="flex items-center gap-2 px-3 py-2 rounded-xl border border-dashed border-slate-300 hover:border-blue-500 hover:bg-blue-50/50 transition-all text-sm text-slate-600 w-full justify-center min-h-11 bg-slate-50/30"
             >
-              <Paperclip size={16} />
-              <span>Add Receipt or Document</span>
+              <Paperclip size={16} className="text-slate-400" />
+              <span className="font-medium">Add receipt or document</span>
             </button>
 
             {existingAttachments.length > 0 && (
-              <div className="grid grid-cols-1 gap-2">
-                <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Existing Attachments</p>
+              <div className="grid grid-cols-1 gap-1.5">
                 {existingAttachments.map((att) => (
-                  <div key={att.id} className="flex items-center justify-between p-2 rounded-lg bg-blue-50/30 border border-blue-100 group">
+                  <div key={att.id} className="flex items-center justify-between p-2 rounded-xl bg-blue-50/30 border border-blue-100 group">
                     <div className="flex items-center gap-2 truncate">
-                      <div className="w-8 h-8 rounded bg-blue-100 flex items-center justify-center shrink-0">
+                      <div className="w-8 h-8 rounded-lg bg-blue-100 flex items-center justify-center shrink-0">
                         <Paperclip size={14} className="text-blue-500" />
                       </div>
-                      <span className="text-xs font-medium text-slate-700 truncate">{att.fileName}</span>
+                      <span className="text-xs font-semibold text-slate-700 truncate">{att.fileName}</span>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <a href={att.fileUrl} target="_blank" rel="noopener noreferrer" className="text-[10px] font-semibold text-blue-600 hover:underline">View</a>
+                    <div className="flex items-center gap-3 pr-1">
+                      <a href={att.fileUrl} target="_blank" rel="noopener noreferrer" className="text-[11px] font-bold text-blue-600 hover:underline">View</a>
                       <button 
                         type="button" 
                         onClick={() => removeExistingAttachment(att.id)}
@@ -724,14 +735,13 @@ export function TransactionForm({
             )}
 
             {selectedFiles.length > 0 && (
-              <div className="grid grid-cols-1 gap-2">
+              <div className="grid grid-cols-1 gap-1.5">
                 {selectedFiles.map((file, index) => {
                   const isImg = isLocalImage(file);
-                  // Create object URL for local preview
                   const previewUrl = isImg ? URL.createObjectURL(file) : null;
                   
                   return (
-                    <div key={index} className="flex items-center justify-between p-2 rounded-lg bg-slate-50 border border-slate-200">
+                    <div key={index} className="flex items-center justify-between p-2 rounded-xl bg-slate-50 border border-slate-200">
                       <div className="flex items-center gap-2 truncate">
                         {isImg ? (
                           <div className="w-10 h-10 rounded-lg overflow-hidden bg-slate-200 shrink-0 border border-slate-100">
@@ -739,7 +749,6 @@ export function TransactionForm({
                               src={previewUrl!} 
                               alt="preview" 
                               className="w-full h-full object-cover"
-                              // Revoke URL when image is loaded to free memory
                               onLoad={() => {
                                 if (previewUrl) URL.revokeObjectURL(previewUrl);
                               }}
@@ -751,14 +760,14 @@ export function TransactionForm({
                           </div>
                         )}
                         <div className="truncate">
-                          <p className="text-xs font-medium text-slate-700 truncate">{file.name}</p>
-                          <p className="text-[10px] text-slate-400">{(file.size / 1024).toFixed(1)} KB</p>
+                          <p className="text-xs font-semibold text-slate-700 truncate">{file.name}</p>
+                          <p className="text-[10px] font-bold text-slate-400">{(file.size / 1024).toFixed(1)} KB</p>
                         </div>
                       </div>
                       <button
                         type="button"
                         onClick={() => removeFile(index)}
-                        className="p-1 hover:bg-slate-200 rounded-full text-slate-400 hover:text-rose-500 transition-colors"
+                        className="p-1.5 hover:bg-slate-200 rounded-full text-slate-400 hover:text-rose-500 transition-colors"
                       >
                         <X size={14} />
                       </button>
@@ -770,31 +779,31 @@ export function TransactionForm({
           </div>
         </div>
 
-        {/* 7. Description (Optional) */}
-        <div className="space-y-1">
-          <label className="text-xs font-semibold text-slate-500">Description (Optional)</label>
+        {/* 6. Description (Optional) */}
+        <div className="space-y-0.5">
+          <label className="text-[11px] font-bold text-slate-500 uppercase tracking-tight ml-0.5">Description</label>
           <textarea
             {...register("description")}
-            placeholder="Add note..."
-            className="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all text-sm min-h-16 max-h-24 resize-none"
-            rows={2}
+            placeholder="Add a note or description..."
+            className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all text-sm min-h-[72px] max-h-32 resize-none"
+            rows={3}
           />
         </div>
 
         {/* Action Buttons */}
-        <div className="flex flex-col-reverse sm:flex-row items-center justify-end gap-3 pt-4 border-t border-slate-100">
+        <div className="flex flex-col-reverse sm:flex-row items-center justify-end gap-3 pt-3 border-t border-slate-100">
           <Button
             type="button"
             variant="outline"
             onClick={handleCancel}
-            className="w-full sm:w-auto min-h-11 rounded-xl"
+            className="w-full sm:w-auto min-h-11 rounded-xl font-bold text-slate-600"
           >
             Cancel
           </Button>
           <Button
             type="submit"
             disabled={loading || uploading}
-            className="w-full sm:w-auto min-h-11 px-8 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold shadow-sm transition-all"
+            className="w-full sm:w-auto min-h-11 px-10 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold shadow-sm transition-all"
           >
             {uploading ? (
               <span className="flex items-center gap-2">
