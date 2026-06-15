@@ -10,6 +10,7 @@ import {
   ReceiptIndianRupee,
   Pencil,
   MoreVertical,
+  History,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -466,116 +467,81 @@ function CreditCardAccountCard({
   const cycleStart = stats.currentCycle?.start ? new Date(stats.currentCycle.start) : new Date();
   const cycleEnd = stats.currentCycle?.end ? new Date(stats.currentCycle.end) : new Date();
 
-  // Due date countdown message
-  const getDueDaysMessage = (days: number) => {
-    if (days > 0) return `Due In ${days} Days`;
-    if (days === 0) return "Due Today";
-    return `Overdue by ${Math.abs(days)} Days`;
-  };
-
-  // Avoid duplicate values if they represent the same amount
-  const hasMultipleAmounts = Math.abs(stats.outstandingAmount - stats.currentCycleSpending) > 0.01;
+  const availableLimitPercent = Math.max(0, 100 - stats.utilization);
 
   return (
     <div className="relative group">
       <Link href={`/transactions?account=${account.id}&cycle=current`} className="block">
-        <Card className="border-slate-200 hover:border-slate-300 hover:bg-slate-50/50 transition-all cursor-pointer shadow-sm">
-          <CardContent className="p-5 flex flex-col gap-4">
-            {/* Header: Bank & Card Name */}
-            <div className="flex items-start justify-between min-w-0">
-              <div className="flex items-center gap-3 min-w-0 flex-1">
-                <div className="w-10 h-10 rounded-full bg-rose-50 flex items-center justify-center text-rose-500 shrink-0">
-                  <CreditCard size={20} />
+        <Card className="border-slate-100 hover:border-slate-200 transition-all cursor-pointer shadow-xs antialiased overflow-hidden">
+          <CardContent className="p-3.5 flex flex-col gap-0">
+            {/* Header */}
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="flex items-center justify-center w-7 h-7 rounded-lg bg-rose-50 text-rose-500 shrink-0">
+                  <CreditCard size={16} strokeWidth={2.5} />
                 </div>
-                <div className="min-w-0 flex-1">
-                  <div className="font-bold text-slate-900 truncate text-sm sm:text-base">
+                
+                <div className="truncate flex items-center gap-1.5">
+                  <span className="text-sm font-semibold text-slate-800 tracking-tight">
                     {account.creditCard?.cardName || account.name}
-                  </div>
-                  <div className="text-xs text-slate-500 truncate mt-0.5 font-medium">
-                    {account.creditCard?.bankName} •••• {account.creditCard?.lastFourDigits}
-                  </div>
+                  </span>
+                  <span className="text-xs text-slate-400 font-mono"> •••• {account.creditCard?.lastFourDigits}</span>
                 </div>
               </div>
-              <div className="w-8" />
-            </div>
-
-            {/* Current Billing Cycle & Days Left */}
-            <div className="bg-slate-50 rounded-xl p-3 flex justify-between items-center text-xs">
-              <div>
-                <p className="text-[10px] text-slate-400 uppercase font-bold tracking-wider mb-0.5">Current Cycle</p>
-                <p className="font-semibold text-slate-700">
-                  {formatDate(cycleStart)} → {formatDate(cycleEnd)}
-                </p>
-              </div>
-              <div className="bg-blue-50 text-blue-700 px-2 py-1 rounded-lg font-bold text-[10px] tracking-wide uppercase shrink-0">
-                {stats.cycleDaysLeft} Days Left
-              </div>
+              <div className="w-8" /> {/* Space for menu button */}
             </div>
 
             {/* Spend Statistics */}
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-2 gap-x-4 mt-3">
               <div>
-                <p className="text-[10px] text-slate-400 uppercase font-bold tracking-wider mb-1">Current Spend</p>
-                <p className="text-base font-bold text-slate-900">{formatCurrency(stats.currentCycleSpending)}</p>
+                <span className="text-[10px] font-bold tracking-wider text-slate-400 uppercase block">Current Spend</span>
+                <span className="text-base font-extrabold text-slate-900 block mt-0.5">
+                  {formatCurrency(stats.currentCycleSpending)}
+                </span>
               </div>
-
-              {hasMultipleAmounts && (
+              
+              <div className="flex flex-col justify-between">
                 <div>
-                  <p className="text-[10px] text-slate-400 uppercase font-bold tracking-wider mb-1">Outstanding</p>
-                  <p className="text-base font-bold text-rose-600">{formatCurrency(stats.outstandingAmount)}</p>
+                  <span className="text-[10px] font-bold tracking-wider text-slate-400 uppercase block">Available Limit</span>
+                  <span className={cn(
+                    "text-base font-extrabold block mt-0.5",
+                    availableLimitPercent < 20 ? "text-rose-600" : "text-emerald-600"
+                  )}>
+                    {availableLimitPercent.toFixed(1)}%
+                  </span>
                 </div>
-              )}
+                
+                <div className="w-full bg-slate-100 h-1 rounded-full mt-1.5 overflow-hidden">
+                  <div 
+                    className={cn(
+                      "h-full rounded-full transition-all duration-500 ease-out",
+                      availableLimitPercent < 20 ? "bg-rose-500" : "bg-emerald-500"
+                    )}
+                    style={{ width: `${availableLimitPercent}%` }}
+                  />
+                </div>
+              </div>
             </div>
 
-            {/* Due Date & Countdown */}
-            {stats.outstandingAmount > 0 && (
-              <div className="flex justify-between items-center py-2 px-3 rounded-lg border border-slate-100 bg-white shadow-sm text-xs">
-                <div className="flex flex-col">
-                  <span className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">Due Date</span>
-                  <span className="font-medium text-slate-600">{formatDate(new Date(stats.dueDate))}</span>
-                </div>
-                <span className={cn(
-                  "font-bold text-[11px] px-2 py-0.5 rounded-full shrink-0",
-                  stats.dueDaysLeft < 0 ? "bg-rose-50 text-rose-700 ring-1 ring-inset ring-rose-600/10" :
-                  stats.dueDaysLeft <= 5 ? "bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-600/10" :
-                  "bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/10"
-                )}>
-                  {getDueDaysMessage(stats.dueDaysLeft)}
+            {/* Cycle Info Footer */}
+            <div className="mt-3.5 pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+              <div className="flex items-center gap-1.5">
+                <History size={14} className="text-slate-400" />
+                <span className="truncate">
+                  Cycle: <span className="font-semibold text-slate-700">{formatDate(cycleStart)} &rarr; {formatDate(cycleEnd)}</span>
                 </span>
               </div>
-            )}
-
-            {/* Utilization Bar */}
-            <div className="pt-2">
-              <div className="flex justify-between items-center text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-1.5">
-                <span>Utilization</span>
-                <span className={cn(
-                  "font-extrabold",
-                  stats.utilization > 80 ? "text-rose-600" :
-                  stats.utilization > 50 ? "text-amber-600" :
-                  "text-emerald-600"
-                )}>
-                  {stats.utilization.toFixed(1)}%
-                </span>
-              </div>
-              <div className="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
-                <div 
-                  className={cn(
-                    "h-1.5 rounded-full transition-all duration-500",
-                    stats.utilization > 80 ? "bg-rose-500" :
-                    stats.utilization > 50 ? "bg-amber-500" :
-                    "bg-emerald-500"
-                  )}
-                  style={{ width: `${Math.min(100, stats.utilization)}%` }}
-                />
-              </div>
+              
+              <span className="bg-blue-50 text-blue-600 font-bold px-2 py-0.5 rounded-md text-[10px] tracking-wide shrink-0 uppercase">
+                {stats.cycleDaysLeft} Days Left
+              </span>
             </div>
           </CardContent>
         </Card>
       </Link>
 
-      {/* Overflow Menu */}
-      <div className="absolute right-2 top-3.5 z-10 flex items-center">
+      {/* Overflow Menu Button */}
+      <div className="absolute right-1 top-2.5 z-10">
         <button
           onClick={(e) => {
             e.stopPropagation();
@@ -583,9 +549,9 @@ function CreditCardAccountCard({
             setOpenMenuId(isMenuOpen ? null : account.id);
           }}
           aria-label="Account options"
-          className="w-9 h-9 flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full transition-colors"
+          className="w-8 h-8 flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-50 rounded-md transition-colors"
         >
-          <MoreVertical size={18} />
+          <MoreVertical size={16} />
         </button>
 
         {isMenuOpen && (
@@ -599,7 +565,7 @@ function CreditCardAccountCard({
               }}
             />
             <div
-              className="absolute right-2 top-9 w-42 bg-white border border-slate-200 rounded-lg shadow-lg py-1 z-40 animate-in fade-in slide-in-from-top-1 duration-100"
+              className="absolute right-0 top-9 w-40 bg-white border border-slate-200 rounded-lg shadow-lg py-1 z-40 animate-in fade-in slide-in-from-top-1 duration-100"
               onClick={(e) => {
                 e.stopPropagation();
                 e.preventDefault();
@@ -607,7 +573,7 @@ function CreditCardAccountCard({
             >
               <Link href={`/accounts/${account.id}/edit`} className="w-full">
                 <button
-                  className="w-full text-left px-4 py-2.5 text-xs text-slate-700 hover:bg-slate-50 flex items-center gap-2 border-b border-slate-100"
+                  className="w-full text-left px-4 py-2 text-xs text-slate-700 hover:bg-slate-50 flex items-center gap-2 border-b border-slate-100"
                   onClick={() => setOpenMenuId(null)}
                 >
                   <Pencil size={12} className="text-slate-400" />
@@ -620,7 +586,7 @@ function CreditCardAccountCard({
                   onDelete();
                 }}
                 disabled={loading}
-                className="w-full text-left px-4 py-2.5 text-xs text-rose-600 hover:bg-rose-50/50 flex items-center gap-2 disabled:opacity-50"
+                className="w-full text-left px-4 py-2 text-xs text-rose-600 hover:bg-rose-50/50 flex items-center gap-2 disabled:opacity-50"
               >
                 <Trash2 size={12} className="text-rose-400" />
                 Delete Card

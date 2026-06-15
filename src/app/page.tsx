@@ -43,7 +43,8 @@ export default async function DashboardPage() {
           name: a.creditCard?.cardName || a.name,
           type: "Credit Card",
           balance: stats.outstandingAmount,
-          subtext: `Ending in ${a.creditCard?.lastFourDigits} • Due in ${stats.dueDaysLeft} days`
+          subtext: `Ending in ${a.creditCard?.lastFourDigits} • Due in ${stats.dueDaysLeft} days`,
+          stats: stats // Pass full stats
         };
       })
   );
@@ -62,7 +63,7 @@ export default async function DashboardPage() {
   const dailySafeSpend = Math.round(remaining / daysLeft);
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-white">
       <DashboardClient 
         budget={{
           spent,
