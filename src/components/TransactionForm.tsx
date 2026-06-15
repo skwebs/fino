@@ -338,13 +338,6 @@ export function TransactionForm({
     }
   };
 
-  // Find objects for display
-  const selectedSourceAccount = accounts.find((a) => a.id === sourceAccountId);
-  const selectedDestinationAccount = accounts.find((a) => a.id === destinationAccountId);
-  const selectedCategory = categories.find((c) => c.id === categoryId);
-  const selectedPerson = persons.find((p) => p.id === personId);
-  const selectedTags = tags.filter((t) => selectedTagIds.includes(t.id));
-
   // Prepare Items for Selector Modal
   const accountItems = accounts.map((a) => ({
     id: a.id,
@@ -354,7 +347,22 @@ export function TransactionForm({
       : a.creditCard
         ? `${a.creditCard.bankName} • •••• ${a.creditCard.lastFourDigits}`
         : a.type?.name || "Account",
-    icon: a.bankAccount ? <Building2 size={16} /> : a.creditCard ? <CreditCardIcon size={16} /> : <Wallet size={16} />,
+    icon: a.type?.name === "Bank" ? (
+      <Building2 size={16} />
+    ) : a.type?.name === "Credit Card" ? (
+      <CreditCardIcon size={16} />
+    ) : a.type?.name === "Cash" ? (
+      <Wallet size={16} />
+    ) : (
+      <User size={16} />
+    ),
+    group: a.type?.name === "Bank"
+      ? "Bank Accounts"
+      : a.type?.name === "Credit Card"
+        ? "Credit Cards"
+        : a.type?.name === "Cash"
+          ? "Cash Accounts"
+          : "People / Ledger Accounts",
   }));
 
   const categoryItems = categories.map((c) => ({
@@ -375,6 +383,15 @@ export function TransactionForm({
     name: t.name,
     icon: <TagIcon size={16} />,
   }));
+
+  // Find objects for display
+  const selectedSourceAccount = accounts.find((a) => a.id === sourceAccountId);
+  const selectedDestinationAccount = accounts.find((a) => a.id === destinationAccountId);
+  const selectedSourceAccountItem = accountItems.find((a) => a.id === sourceAccountId);
+  const selectedDestinationAccountItem = accountItems.find((a) => a.id === destinationAccountId);
+  const selectedCategory = categories.find((c) => c.id === categoryId);
+  const selectedPerson = persons.find((p) => p.id === personId);
+  const selectedTags = tags.filter((t) => selectedTagIds.includes(t.id));
 
   // Determine selector props
   const getSelectorProps = () => {
@@ -402,8 +419,6 @@ export function TransactionForm({
         } else if (type === "credit_card_payment") {
           title = "Select Bank Account";
           filtered = accountItems.filter((a) => !!accounts.find((ac) => ac.id === a.id)?.bankAccount);
-        } else {
-          filtered = accountItems.filter((a) => !accounts.find((ac) => ac.id === a.id)?.creditCard);
         }
         return {
           title,
@@ -421,10 +436,6 @@ export function TransactionForm({
         if (type === "credit_card_payment") {
           title = "Select Credit Card";
           filtered = accountItems.filter((a) => !!accounts.find((ac) => ac.id === a.id)?.creditCard);
-        } else if (type === "transfer") {
-          filtered = accountItems;
-        } else {
-          filtered = accountItems.filter((a) => !accounts.find((ac) => ac.id === a.id)?.creditCard);
         }
         return {
           title,
@@ -590,7 +601,7 @@ export function TransactionForm({
                   ? "Select Card"
                   : "Select Account",
               () => setActiveSelector("sourceAccount"),
-              type === "credit_card_expense" ? <CreditCardIcon size={16} /> : <Building2 size={16} />,
+              selectedSourceAccountItem?.icon || (type === "credit_card_expense" ? <CreditCardIcon size={16} /> : <Building2 size={16} />),
               validationErrors.sourceAccountId
             )}
 
@@ -608,7 +619,7 @@ export function TransactionForm({
                 ? "Select Card"
                 : "Select Account",
               () => setActiveSelector("destinationAccount"),
-              type === "credit_card_payment" ? <CreditCardIcon size={16} /> : <Building2 size={16} />,
+              selectedDestinationAccountItem?.icon || (type === "credit_card_payment" ? <CreditCardIcon size={16} /> : <Building2 size={16} />),
               validationErrors.destinationAccountId
             )}
 

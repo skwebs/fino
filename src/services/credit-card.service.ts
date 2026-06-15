@@ -114,7 +114,7 @@ export class CreditCardService {
       );
 
       const cycleSpending = txs
-        .filter(t => t.type === 'credit_card_expense' && new Date(t.date) >= gen.start && new Date(t.date) <= gen.end)
+        .filter(t => (t.type === 'credit_card_expense' || (t.type === 'expense' && t.sourceAccountId === cardAccountId)) && new Date(t.date) >= gen.start && new Date(t.date) <= gen.end)
         .reduce((sum, t) => sum + parseFloat(t.amount), 0);
 
       const cyclePayments = txs
@@ -181,12 +181,12 @@ export class CreditCardService {
     });
 
     const currentCycleSpending = transactions.transactions
-      .filter(t => t.type === 'credit_card_expense' && new Date(t.date) >= dates.currentCycle.start && new Date(t.date) <= dates.currentCycle.end)
+      .filter(t => (t.type === 'credit_card_expense' || (t.type === 'expense' && t.sourceAccountId === card.accountId)) && new Date(t.date) >= dates.currentCycle.start && new Date(t.date) <= dates.currentCycle.end)
       .reduce((sum, t) => sum + parseFloat(t.amount), 0);
 
     // Calculate total outstanding as total expenses - total payments of all time
     const totalExpenses = transactions.transactions
-      .filter(t => t.type === 'credit_card_expense')
+      .filter(t => t.type === 'credit_card_expense' || (t.type === 'expense' && t.sourceAccountId === card.accountId))
       .reduce((sum, t) => sum + parseFloat(t.amount), 0);
 
     const totalPayments = transactions.transactions
