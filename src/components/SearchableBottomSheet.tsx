@@ -140,7 +140,7 @@ export function SearchableBottomSheet({
                   type="button"
                   onClick={() => handleItemClick(item.id)}
                   className={cn(
-                    "w-full text-left py-3.5 px-2.5 rounded-xl flex items-center justify-between transition-colors",
+                    "w-full text-left py-2.5 px-2.5 rounded-xl flex items-center justify-between transition-colors",
                     "hover:bg-slate-50 active:bg-slate-100/80",
                     isSelected && "bg-blue-50/50 hover:bg-blue-50/80"
                   )}

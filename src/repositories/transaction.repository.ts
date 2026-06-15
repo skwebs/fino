@@ -142,7 +142,8 @@ export class TransactionRepository {
     id: string,
     userId: string,
     data: Partial<typeof transactions.$inferInsert>,
-    tags?: string[]
+    tags?: string[],
+    attachmentData?: Omit<typeof attachments.$inferInsert, "transactionId">[]
   ) {
     return await db.transaction(async (tx) => {
       const [updated] = await tx
@@ -162,6 +163,15 @@ export class TransactionRepository {
             }))
           );
         }
+      }
+
+      if (attachmentData && attachmentData.length > 0) {
+        await tx.insert(attachments).values(
+          attachmentData.map((att) => ({
+            ...att,
+            transactionId: id,
+          }))
+        );
       }
 
       return updated;

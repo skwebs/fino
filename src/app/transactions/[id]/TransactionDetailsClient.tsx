@@ -12,6 +12,8 @@ import {
   User,
   Layers,
   Info,
+  Paperclip,
+  ExternalLink,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -22,6 +24,11 @@ import { useState } from "react";
 import { TransactionWithDetails } from "@/types";
 
 const USER_ID = "default-user-id";
+
+const isImage = (url: string) => {
+  const extension = url.split('.').pop()?.toLowerCase();
+  return ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'].includes(extension || '');
+};
 
 export default function TransactionDetailsClient({
   transaction,
@@ -229,6 +236,57 @@ export default function TransactionDetailsClient({
                 </div>
               </div>
             )}
+
+          {transaction.attachments && transaction.attachments.length > 0 && (
+            <div className="py-6 grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <span className="text-sm text-slate-400 flex items-center gap-2 font-medium">
+                <Paperclip size={16} />
+                Attachments
+              </span>
+              <div className="col-span-1 sm:col-span-2 space-y-3">
+                {transaction.attachments.map((att) => {
+                  const image = isImage(att.fileUrl);
+                  return (
+                    <div key={att.id} className="group overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition-all hover:shadow-md">
+                      {image && (
+                        <div className="aspect-video w-full overflow-hidden bg-slate-100">
+                          <img 
+                            src={att.fileUrl} 
+                            alt={att.fileName} 
+                            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                          />
+                        </div>
+                      )}
+                      <div className="flex items-center justify-between p-3">
+                        <div className="flex items-center gap-3 truncate">
+                          {!image && (
+                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-500">
+                              <Paperclip size={18} />
+                            </div>
+                          )}
+                          <div className="truncate">
+                            <p className="truncate text-sm font-semibold text-slate-900">{att.fileName}</p>
+                            <p className="text-[10px] font-medium text-slate-400 uppercase tracking-tight">
+                              {att.fileUrl.split('.').pop()?.toUpperCase() || 'FILE'}
+                            </p>
+                          </div>
+                        </div>
+                        <a
+                          href={att.fileUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex h-9 items-center gap-1.5 rounded-lg bg-blue-50 px-3 text-xs font-bold text-blue-600 transition-colors hover:bg-blue-100"
+                        >
+                          <ExternalLink size={14} />
+                          <span>View Full</span>
+                        </a>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </CardContent>
       </Card>
 
