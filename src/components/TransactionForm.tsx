@@ -34,7 +34,8 @@ import {
   Landmark,
   Paperclip,
   Loader2,
-  Image as ImageIcon
+  Image as ImageIcon,
+  Trash2
 } from "lucide-react";
 
 import { Account, AccountWithDetails, Category, Person, Tag, TransactionWithDetails } from "@/types";
@@ -87,6 +88,7 @@ export function TransactionForm({
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+  const [deletedAttachmentIds, setDeletedAttachmentIds] = useState<string[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
   const [activeSelector, setActiveSelector] = useState<"type" | "sourceAccount" | "destinationAccount" | "category" | "person" | "tags" | null>(null);
@@ -210,7 +212,7 @@ export function TransactionForm({
   }, [type, setValue, preselectedAccountId, isCreditCard, initialData]);
 
   const handleCancel = () => {
-    if (isDirty) {
+    if (isDirty || deletedAttachmentIds.length > 0 || selectedFiles.length > 0) {
       if (!confirm("You have unsaved changes. Are you sure you want to discard them?")) {
         return;
       }
@@ -220,14 +222,14 @@ export function TransactionForm({
 
   useEffect(() => {
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
-      if (isDirty) {
+      if (isDirty || deletedAttachmentIds.length > 0 || selectedFiles.length > 0) {
         e.preventDefault();
         e.returnValue = "";
       }
     };
     window.addEventListener("beforeunload", handleBeforeUnload);
     return () => window.removeEventListener("beforeunload", handleBeforeUnload);
-  }, [isDirty]);
+  }, [isDirty, deletedAttachmentIds, selectedFiles]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files) {
@@ -238,6 +240,10 @@ export function TransactionForm({
 
   const removeFile = (index: number) => {
     setSelectedFiles((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const removeExistingAttachment = (id: string) => {
+    setDeletedAttachmentIds((prev) => [...prev, id]);
   };
 
   // Helper to check if file is image for local preview
@@ -320,7 +326,7 @@ export function TransactionForm({
     }
 
     const result = initialData
-      ? await updateTransactionAction(initialData.id, userId, data, uploadedAttachments)
+      ? await updateTransactionAction(initialData.id, userId, data, uploadedAttachments, deletedAttachmentIds)
       : await createTransactionAction(userId, data, uploadedAttachments);
     setLoading(false);
 
@@ -492,6 +498,8 @@ export function TransactionForm({
       {error && <p className="text-xs text-rose-500 mt-1">{error}</p>}
     </div>
   );
+
+  const existingAttachments = initialData?.attachments?.filter(att => !deletedAttachmentIds.includes(att.id)) || [];
 
   return (
     <div className="space-y-3">
@@ -688,18 +696,28 @@ export function TransactionForm({
               <span>Add Receipt or Document</span>
             </button>
 
-            {initialData?.attachments && initialData.attachments.length > 0 && (
+            {existingAttachments.length > 0 && (
               <div className="grid grid-cols-1 gap-2">
                 <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Existing Attachments</p>
-                {initialData.attachments.map((att) => (
-                  <div key={att.id} className="flex items-center justify-between p-2 rounded-lg bg-blue-50/30 border border-blue-100">
+                {existingAttachments.map((att) => (
+                  <div key={att.id} className="flex items-center justify-between p-2 rounded-lg bg-blue-50/30 border border-blue-100 group">
                     <div className="flex items-center gap-2 truncate">
                       <div className="w-8 h-8 rounded bg-blue-100 flex items-center justify-center shrink-0">
                         <Paperclip size={14} className="text-blue-500" />
                       </div>
                       <span className="text-xs font-medium text-slate-700 truncate">{att.fileName}</span>
                     </div>
-                    <a href={att.fileUrl} target="_blank" rel="noopener noreferrer" className="text-[10px] font-semibold text-blue-600 hover:underline">View</a>
+                    <div className="flex items-center gap-2">
+                      <a href={att.fileUrl} target="_blank" rel="noopener noreferrer" className="text-[10px] font-semibold text-blue-600 hover:underline">View</a>
+                      <button 
+                        type="button" 
+                        onClick={() => removeExistingAttachment(att.id)}
+                        className="p-1 text-slate-400 hover:text-rose-600 transition-colors"
+                        title="Remove attachment"
+                      >
+                        <Trash2 size={12} />
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>

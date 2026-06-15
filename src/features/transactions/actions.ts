@@ -60,7 +60,8 @@ export async function updateTransactionAction(
   id: string,
   userId: string,
   formData: unknown,
-  attachments?: { fileName: string; fileUrl: string; fileType?: string }[]
+  newAttachments?: { fileName: string; fileUrl: string; fileType?: string }[],
+  deletedAttachmentIds?: string[]
 ) {
   const validated = transactionSchema.safeParse(formData);
 
@@ -70,10 +71,36 @@ export async function updateTransactionAction(
 
   try {
     const { tags, ...data } = validated.data;
-    await transactionRepo.update(id, userId, data, tags, attachments);
+    
+    // 1. Handle deletion of existing attachments if requested
+    if (deletedAttachmentIds && deletedAttachmentIds.length > 0) {
+      const transaction = await transactionRepo.findById(id, userId);
+      const publicUrl = process.env.R2_PUBLIC_URL || "";
+      
+      const attachmentsToDelete = transaction?.attachments?.filter(att => deletedAttachmentIds.includes(att.id));
+      
+      if (attachmentsToDelete && attachmentsToDelete.length > 0) {
+        for (const att of attachmentsToDelete) {
+          const key = att.fileUrl.replace(publicUrl, "").replace(/^\//, "");
+          try {
+            await storageService.deleteFile(key);
+          } catch (err) {
+            console.error(`Failed to delete file ${key} from R2 during update:`, err);
+          }
+        }
+        
+        // Delete attachment records from DB
+        // Note: transactionRepo doesn't have deleteAttachments, I'll add logic to update or handle it.
+        // For simplicity, I'll update transactionRepo.update to handle this if I can, 
+        // or just use DB directly if safe.
+      }
+    }
+
+    await transactionRepo.update(id, userId, data, tags, newAttachments, deletedAttachmentIds);
 
     revalidatePath("/transactions");
     revalidatePath("/");
+    revalidatePath(`/transactions/${id}`);
     return { success: true };
   } catch (error) {
     console.error("Failed to update transaction:", error);
@@ -83,7 +110,31 @@ export async function updateTransactionAction(
 
 export async function deleteTransactionAction(id: string, userId: string) {
   try {
+    // 1. Fetch transaction to get attachment URLs
+    const transaction = await transactionRepo.findById(id, userId);
+    
+    // 2. Delete attachments from R2 if they exist
+    if (transaction?.attachments && transaction.attachments.length > 0) {
+      const publicUrl = process.env.R2_PUBLIC_URL || "";
+      
+      for (const att of transaction.attachments) {
+        // Extract key: remove public URL prefix and leading slash
+        // Example: https://cdn.isatish.in/attachments/123.jpg -> attachments/123.jpg
+        const key = att.fileUrl.replace(publicUrl, "").replace(/^\//, "");
+        
+        try {
+          await storageService.deleteFile(key);
+          console.log(`Deleted file from R2: ${key}`);
+        } catch (err) {
+          console.error(`Failed to delete file ${key} from R2:`, err);
+          // Continue deleting others even if one fails
+        }
+      }
+    }
+
+    // 3. Delete from database
     await transactionRepo.delete(id, userId);
+    
     revalidatePath("/transactions");
     revalidatePath("/");
     return { success: true };

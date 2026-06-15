@@ -1,6 +1,6 @@
 import { db } from "@/db/db";
 import { transactions, transactionTags, attachments } from "@/db/schema";
-import { eq, and, between, gte, lte, sql } from "drizzle-orm";
+import { eq, and, between, gte, lte, sql, inArray } from "drizzle-orm";
 
 export interface TransactionFilters {
   startDate?: Date;
@@ -143,7 +143,8 @@ export class TransactionRepository {
     userId: string,
     data: Partial<typeof transactions.$inferInsert>,
     tags?: string[],
-    attachmentData?: Omit<typeof attachments.$inferInsert, "transactionId">[]
+    attachmentData?: Omit<typeof attachments.$inferInsert, "transactionId">[],
+    deletedAttachmentIds?: string[]
   ) {
     return await db.transaction(async (tx) => {
       const [updated] = await tx
@@ -163,6 +164,16 @@ export class TransactionRepository {
             }))
           );
         }
+      }
+
+      // Handle deleted attachments
+      if (deletedAttachmentIds && deletedAttachmentIds.length > 0) {
+        await tx.delete(attachments).where(
+          and(
+            eq(attachments.transactionId, id),
+            inArray(attachments.id, deletedAttachmentIds)
+          )
+        );
       }
 
       if (attachmentData && attachmentData.length > 0) {
