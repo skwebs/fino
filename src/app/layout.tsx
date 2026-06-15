@@ -18,7 +18,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className={`${inter.className} bg-slate-50 text-slate-900`}>
-        <div className="flex flex-col lg:flex-row min-h-screen">
+        <div className="flex flex-col lg:flex-row min-h-dvh">
           <Navigation />
           <main className="flex-1 p-4 lg:p-8 pb-20 lg:pb-8">
             {children}
